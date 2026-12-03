@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { Art } from './art';
 import {
   COIN,
@@ -78,29 +79,42 @@ export function GravestoneArt({ kind, styleId = 'classic', scale = 8, cracks }: 
   return <PixelSprite layers={layers} palette={{ ...look.palette, ...(cracks ? { c: cracks } : {}) }} scale={scale} />;
 }
 
-const TILE_COLOURS = ['#B79BFA', '#FF8FB8', '#5FB43A', '#FFB14A', '#4FC3F7', '#E8B4C8'];
+/** Dark brand squares. White text on each is above 7:1. */
+export const MONOGRAM_COLOURS = ['#36286e', '#216045', '#60325d', '#853a50', '#2e4d79', '#725223'];
 
-/** Original monogram icon: the first letter on a coloured pixel tile. Stands in for brand logos. */
-export function Monogram({ name, size = 28 }: { name: string; size?: number }) {
-  const letter = ([...name.trim()][0] ?? '?').toUpperCase();
-  const sum = [...name].reduce((n, ch) => n + ch.charCodeAt(0), 0);
+/** Two letters for a name: the initials of the first two words, or the first two letters of one word. */
+export function monogramLetters(name: string): string {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return '?';
+  const letters = words.length > 1 ? words.slice(0, 2).map((w) => [...w][0]) : [...words[0]!].slice(0, 2);
+  return letters.join('').toUpperCase();
+}
+
+export const monogramColour = (name: string): string =>
+  MONOGRAM_COLOURS[[...name.toLowerCase()].reduce((n, ch) => n + ch.codePointAt(0)!, 0) % MONOGRAM_COLOURS.length]!;
+
+/** Original monogram badge: two letters on a brand-coloured square. Stands in for brand logos. */
+export function Monogram({ name, size = 28, children }: { name: string; size?: number; children?: ReactNode }) {
   return (
     <span
       aria-hidden="true"
+      data-monogram
       style={{
         display: 'inline-grid',
         placeItems: 'center',
-        width: size,
-        height: size,
-        background: TILE_COLOURS[sum % TILE_COLOURS.length],
-        color: '#120F23',
-        boxShadow: '0 0 0 2px #120F23, 0 0 0 4px #F2ECFF',
+        minWidth: size,
+        height: Math.round(size * 0.86),
+        padding: '0 3px',
+        background: monogramColour(name),
+        color: '#ffffff',
+        border: '1px solid #ece3ff',
+        boxShadow: '2px 2px 0 #21152e',
         fontFamily: 'var(--font-display)',
-        fontSize: Math.round(size * 0.5),
+        fontSize: Math.max(8, Math.round(size * 0.28)),
         lineHeight: 1,
       }}
     >
-      {letter}
+      {children ?? monogramLetters(name)}
     </span>
   );
 }

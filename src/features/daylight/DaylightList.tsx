@@ -1,6 +1,8 @@
 import { useState } from 'react';
-import { getViewState, stageLabel } from '../../domain/stage';
+import type { ReactNode } from 'react';
+import { countdown, getViewState, stageLabel } from '../../domain/stage';
 import { formatMoney, totalSavedByCurrency } from '../../domain/savings';
+import { atRiskByCurrency, overdueTrials } from '../../domain/selectors';
 import type { Grave } from '../../domain/trial';
 import styles from './daylight.module.css';
 
@@ -20,6 +22,8 @@ export interface DaylightListProps {
   onExport: (graves: Grave[], filename: string) => void;
   onHaunt: (graves: Grave[], filename: string) => void;
   onExorcise: (id: string) => void;
+  /** Shown above the list, e.g. the "Next to bite" card. */
+  lead?: ReactNode;
 }
 
 export function Mausoleum({ graves }: { graves: readonly Grave[] }) {
@@ -38,6 +42,12 @@ export function Mausoleum({ graves }: { graves: readonly Grave[] }) {
       {!primary && <p>{EMPTY_MAUSOLEUM_TEXT}</p>}
     </section>
   );
+}
+
+/** "11d left" or "57h left", the same wording as the scene chips. */
+function remainingShort(ms: number): string {
+  const c = countdown(ms);
+  return c ? `${c.value}${c.unit === 'hours' ? 'h' : 'd'} left` : 'Overdue';
 }
 
 function byChargeDate(a: Grave, b: Grave): number {
@@ -61,30 +71,59 @@ function GraveItem({ grave, now, ...actions }: { grave: Grave; now: Date } & Omi
     badge = `Ghost, haunting you for ${formatMoney(view.monthlyCents, grave.currency)}/mo`;
   }
 
+  const remaining =
+    view.kind === 'grave' ? remainingShort(view.remainingMs) : 'Not charging';
+
   return (
     <li className={styles.item} aria-label={`${grave.name}, ${badge}, ${price}`}>
       <div className={styles.head}>
         <h3 className={styles.name}>{grave.name}</h3>
-        <span className={`${styles.badge} ${stageClass}`}>{badge}</span>
       </div>
-      <p className={styles.meta}>
-        {price}
-        {grave.status === 'active' ? `, charges ${charge}` : ''}
-      </p>
+      <dl className={styles.facts}>
+        <div>
+          <dt>Charge date</dt>
+          <dd>{charge}</dd>
+        </div>
+        <div>
+          <dt>Price</dt>
+          <dd>{price}</dd>
+        </div>
+        <div>
+          <dt>Remaining</dt>
+          <dd>{remaining}</dd>
+        </div>
+        <div>
+          <dt>Status</dt>
+          <dd className={`${styles.badge} ${stageClass}`}>{badge}</dd>
+        </div>
+      </dl>
       {view.kind === 'tombstone' && <p className={styles.epitaph}>{view.epitaph}</p>}
       <div className={styles.actions}>
         {grave.status === 'active' && (
           <>
+            <button type="button" className={`${styles.button} ${styles.primary} ${styles.wide}`} onClick={() => actions.onExorcise(grave.id)}>
+              Exorcise<span className={styles.visuallyHidden}> {grave.name}</span>
+            </button>
             {grave.cancelUrl ? (
-              <a href={grave.cancelUrl} target="_blank" rel="noopener noreferrer" className={styles.button}>
+              <a
+                href={grave.cancelUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`${styles.button} ${styles.wide}`}
+              >
                 Cancel now<span className={styles.visuallyHidden}> {grave.name} (opens in a new tab)</span>
               </a>
             ) : (
               <>
-                <button type="button" disabled aria-describedby={`nocancel-${grave.id}`} className={styles.button}>
+                <button
+                  type="button"
+                  disabled
+                  aria-describedby={`nocancel-${grave.id}`}
+                  className={`${styles.button} ${styles.wide}`}
+                >
                   Cancel now
                 </button>
-                <span id={`nocancel-${grave.id}`} className={styles.hint}>
+                <span id={`nocancel-${grave.id}`} className={`${styles.hint} ${styles.wide}`}>
                   {NO_CANCEL_URL_TEXT}
                 </span>
               </>
@@ -108,9 +147,6 @@ function GraveItem({ grave, now, ...actions }: { grave: Grave; now: Date } & Omi
               onClick={() => actions.onHaunt([grave], `${grave.name}-haunting.ics`)}
             >
               Add haunting to calendar<span className={styles.visuallyHidden}> for {grave.name}</span>
-            </button>
-            <button type="button" className={styles.button} onClick={() => actions.onExorcise(grave.id)}>
-              Exorcise<span className={styles.visuallyHidden}> {grave.name}</span>
             </button>
           </>
         )}
@@ -143,12 +179,19 @@ function GraveItem({ grave, now, ...actions }: { grave: Grave; now: Date } & Omi
   );
 }
 
-export function DaylightList({ graves, now, ...actions }: DaylightListProps) {
+export function DaylightList({ graves, now, lead, ...actions }: DaylightListProps) {
   const sorted = [...graves].sort(byChargeDate);
   const active = graves.filter((g) => g.status === 'active');
+  const atRisk = atRiskByCurrency(graves, now);
+  const overdue = overdueTrials(graves, now).length;
   return (
     <div className={styles.root}>
-      <Mausoleum graves={graves} />
+      {lead}
+      <p className={styles.atRisk}>
+        At risk this week{' '}
+        <strong>{atRisk.length ? atRisk.map((t) => formatMoney(t.cents, t.currency)).join(', ') : formatMoney(0, 'USD')}</strong>
+        {overdue > 0 && <> · {overdue} overdue</>}
+      </p>
       <section aria-labelledby="graves-heading">
         <div className={styles.listHead}>
           <h2 id="graves-heading">Graves</h2>
@@ -181,6 +224,7 @@ export function DaylightList({ graves, now, ...actions }: DaylightListProps) {
           </ul>
         )}
       </section>
+      <Mausoleum graves={graves} />
     </div>
   );
 }

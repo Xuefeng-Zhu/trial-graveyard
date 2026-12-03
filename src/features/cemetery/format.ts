@@ -1,5 +1,5 @@
 import { countdown, getViewState, remainingMs, stageLabel } from '../../domain/stage';
-import { formatMoney } from '../../domain/savings';
+import { formatMoney, monthlyCents } from '../../domain/savings';
 import type { Grave } from '../../domain/trial';
 import { pixelStateFor } from '../../domain/pixelState';
 
@@ -7,12 +7,19 @@ export const CADENCE_SUFFIX = { 'one-time': '', weekly: '/wk', monthly: '/mo', y
 
 export const priceText = (g: Grave): string => `${formatMoney(g.priceCents, g.currency)}${CADENCE_SUFFIX[g.cadence]}`;
 
-/** Short text under a gravestone: "11 days", "48h left", "Overdue", "Cancelled" or "Kept". Always words, never colour alone. */
+/** Price line on the name plate: the charge for active trials, "$X saved" for cancelled, the monthly cost for kept. */
+export function plateText(g: Grave): string {
+  if (g.status === 'cancelled') return `${formatMoney(g.priceCents, g.currency)} saved`;
+  if (g.status === 'kept') return `${formatMoney(monthlyCents(g.priceCents, g.cadence), g.currency)}/mo`;
+  return priceText(g);
+}
+
+/** Short chip under a gravestone: "11d left", "48h left", "Overdue", "Cancelled" or "Kept". Always words, never colour alone. */
 export function statusText(grave: Grave, now: Date): string {
   const state = pixelStateFor(grave, now);
   if (state.badge) return state.badge;
   const c = countdown(remainingMs(grave, now));
-  return c ? `${c.value} ${c.value === 1 ? 'day' : 'days'}` : 'Due';
+  return c ? `${c.value}${c.unit === 'hours' ? 'h' : 'd'} left` : 'Due';
 }
 
 /** Longer wording for assistive tech, e.g. "Zombie, charges in 5 hours". */

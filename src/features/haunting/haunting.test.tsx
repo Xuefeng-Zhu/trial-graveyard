@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../app/App';
 import type { Grave } from '../../domain/trial';
 import { createGraveStore } from '../../state/store';
-import { addTrial, goTo } from '../../test-utils/appActions';
+import { addTrial, goTo, stone } from '../../test-utils/appActions';
 import { CountdownHero } from './CountdownHero';
 import { ExorcismPanel } from './ExorcismPanel';
 import { StatsPanel } from './StatsPanel';
@@ -189,7 +189,7 @@ describe.each([
 
   const open = () => {
     // In the scene the actions open in the details panel; in the list they are always visible.
-    if (!daylight) fireEvent.click(screen.getByRole('button', { name: /Phantomflix/ }));
+    if (!daylight) fireEvent.click(stone(/Phantomflix/));
   };
 
   it('shows hero and stats, downloads hauntings and exorcises with souls saved', async () => {
@@ -223,7 +223,7 @@ describe.each([
 
     goTo('Graveyard');
     open();
-    fireEvent.click(screen.getByRole('button', { name: /^Exorcise\s*(Trial\s*)?Phantomflix/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Exorcise\s*Phantomflix/ }));
     const dialog = screen.getByRole('dialog', { name: 'Exorcise Phantomflix' });
     fireEvent.click(within(dialog).getByRole('button', { name: "It's exorcised" }));
     expect(screen.queryByRole('dialog', { name: 'Exorcise Phantomflix' })).not.toBeInTheDocument();
@@ -243,12 +243,13 @@ describe('night scene focus after exorcism', () => {
       await store.persist.rehydrate();
     });
     addTrial('Phantomflix', '2026-10-20', '15.49');
-    fireEvent.click(screen.getByRole('button', { name: /Phantomflix/ }));
-    fireEvent.click(screen.getByRole('button', { name: /^Exorcise\s*Trial\s*Phantomflix/ }));
+    fireEvent.click(stone(/Phantomflix/));
+    fireEvent.click(screen.getByRole('button', { name: /^Exorcise\s*Phantomflix/ }));
     fireEvent.click(within(screen.getByRole('dialog', { name: /^Exorcise/ })).getByRole('button', { name: "It's exorcised" }));
     await waitFor(() => {
       const el = document.activeElement as HTMLElement;
-      expect(el).toHaveAttribute('role', 'dialog');
+      expect(el).toHaveRole('region');
+      expect(el).toHaveAccessibleName('Phantomflix');
       expect(el.dataset.kind).toBe('cancelled');
     });
   });
@@ -263,10 +264,10 @@ describe('night scene focus after exorcism', () => {
     await act(async () => {
       await store.persist.rehydrate();
     });
-    fireEvent.click(screen.getByRole('button', { name: /Phantomflix/ }));
-    fireEvent.click(screen.getByRole('button', { name: /^Exorcise\s*Trial\s*Phantomflix/ }));
+    fireEvent.click(stone(/Phantomflix/));
+    fireEvent.click(screen.getByRole('button', { name: /^Exorcise\s*Phantomflix/ }));
     fireEvent.click(within(screen.getByRole('dialog', { name: /^Exorcise/ })).getByRole('button', { name: "It's exorcised" }));
-    await waitFor(() => expect(document.activeElement).toHaveAttribute('role', 'dialog'));
+    await waitFor(() => expect(document.activeElement).toHaveAccessibleName('Phantomflix'));
     expect(store.getState().graves.map((g) => [g.name, g.status])).toEqual([
       ['Phantomflix', 'cancelled'],
       ['Wraithwave', 'active'],

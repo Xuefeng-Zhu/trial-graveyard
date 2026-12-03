@@ -1,7 +1,9 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent, ReactNode } from 'react';
 import type { Grave } from '../../domain/trial';
-import { BACKDROP_URL, REAPER_URL, REAPER_SIZE } from '../../design/pixel';
+import { pixelStateFor } from '../../domain/pixelState';
+import type { PixelKind } from '../../domain/pixelState';
+import { BACKDROP_URL, PixelIcon } from '../../design/pixel';
 import { Atmosphere } from '../atmosphere';
 import { DetailsPanel } from './DetailsPanel';
 import type { GraveActions } from './DetailsPanel';
@@ -18,47 +20,101 @@ export interface CemeteryProps extends Omit<GraveActions, 'onExorcise'> {
   selectedId: string | null;
   onSelect: (id: string | null) => void;
   onExorcise: (id: string) => void;
+  /** Overlays drawn at the top of the scene (at-risk total and saved coins). */
+  header?: ReactNode;
   /** The bottom HUD, drawn inside the scene. */
   children?: ReactNode;
 }
 
-/** The pixel graveyard: a grid of gravestones that never overlap, with a details panel for the selected one. */
-export function Cemetery({ graves, now, styleId, motion, selectedId, onSelect, children, ...actions }: CemeteryProps) {
+/** Calm stones go to the back row, urgent ones to the front, so rising graves shamble toward the viewer. */
+const DEPTH: Record<PixelKind, number> = { normal: 0, kept: 1, cancelled: 1, warning: 2, critical: 3 };
+const COLUMNS = 4;
+
+/**
+ * The pixel graveyard: a framed scene with gravestones in rows of four, overlays and the HUD, plus a
+ * persistent details sidebar on wide screens. On phones the scene is a one-grave carousel and the
+ * details open as a modal bottom sheet.
+ */
+export function Cemetery({
+  graves,
+  now,
+  styleId,
+  motion,
+  selectedId,
+  onSelect,
+  header,
+  children,
+  ...actions
+}: CemeteryProps) {
   const narrow = useNarrow();
   const buttons = useRef(new Map<string, HTMLButtonElement>());
   const returnTo = useRef<string | null>(null);
-  const sorted = [...graves].sort(byUrgency);
-  const selected = sorted.find((g) => g.id === selectedId);
-  // The most urgent grave is outlined by default; the details panel only opens on activation.
-  const highlightId = selected?.id ?? sorted[0]?.id ?? null;
+  const [dismissed, setDismissed] = useState(false);
+  const [pinnedId, setPinnedId] = useState<string | null>(null);
+  const [currentId, setCurrentId] = useState<string | null>(null);
+
+  const urgent = [...graves].sort(byUrgency);
+  const tiles = urgent
+    .map((grave) => ({ grave, rank: DEPTH[pixelStateFor(grave, now).kind] }))
+    .sort((a, b) => a.rank - b.rank)
+    .map((t) => t.grave);
+  const selected = graves.find((g) => g.id === selectedId);
+  // Wide screens keep the sidebar open on the most urgent grave until the user closes it.
+  const shown = narrow
+    ? selected
+    : (selected ?? (dismissed ? undefined : (graves.find((g) => g.id === pinnedId) ?? urgent[0])));
+  const highlightId = shown?.id ?? selected?.id ?? urgent[0]?.id ?? null;
+  const backCount = tiles.length > COLUMNS ? Math.ceil(tiles.length / 2) : 0;
+  const currentIndex = Math.max(
+    0,
+    tiles.findIndex((g) => g.id === (currentId ?? selected?.id ?? urgent[0]?.id)),
+  );
 
   // Give focus back to the gravestone that opened the panel once the panel is gone.
   useEffect(() => {
-    if (selected || !returnTo.current) return;
+    if (shown || !returnTo.current) return;
     buttons.current.get(returnTo.current)?.focus();
     returnTo.current = null;
-  }, [selected]);
+  }, [shown]);
 
   const select = (id: string): void => {
     returnTo.current = id;
+    setDismissed(false);
+    setCurrentId(id);
     onSelect(id);
   };
 
-  const onKeyDown = (e: KeyboardEvent<HTMLUListElement>): void => {
-    const keys: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
+  const close = (): void => {
+    setDismissed(true);
+    setPinnedId(null);
+    onSelect(null);
+  };
+
+  const focusTile = (id: string): void => {
+    setCurrentId(id);
+    // On phones the next stone is hidden until the carousel turns, so focus it after the render.
+    if (narrow) requestAnimationFrame(() => buttons.current.get(id)?.focus());
+    else buttons.current.get(id)?.focus();
+  };
+
+  const turn = (step: number): void => {
+    const next = tiles[(currentIndex + step + tiles.length) % tiles.length];
+    if (next) setCurrentId(next.id);
+  };
+
+  // Left and Right step through the stones, Up and Down move a row on wide screens. Stops at the ends.
+  const onKeyDown = (e: KeyboardEvent<HTMLButtonElement>, index: number): void => {
+    const row = narrow ? 1 : COLUMNS;
+    const keys: Record<string, number> = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: row, ArrowUp: -row };
     const step = keys[e.key];
     if (step === undefined) return;
-    const items = Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>('button'));
-    const at = items.findIndex((b) => b === document.activeElement);
-    const next = items[at + step];
-    if (at >= 0 && next) {
-      e.preventDefault();
-      next.focus();
-    }
+    const next = tiles[index + step];
+    e.preventDefault();
+    if (next) focusTile(next.id);
   };
 
   return (
-    <div className={`${styles.stage} ${selected ? styles.withDetails : ''}`}>
+    <div className={`${styles.stage} ${shown && !narrow ? styles.withDetails : ''}`}>
       <section
         className={styles.scene}
         aria-label="Graveyard scene"
@@ -66,50 +122,70 @@ export function Cemetery({ graves, now, styleId, motion, selectedId, onSelect, c
         style={{ backgroundImage: `url(${BACKDROP_URL})` }}
       >
         <Atmosphere motion={motion} />
-        {sorted.length === 0 ? (
+        {header}
+        {tiles.length === 0 ? (
           <p className={styles.empty}>No gravestones yet. Add a trial and it will rise here.</p>
         ) : (
-          <ul className={styles.grid} aria-label="Gravestones" onKeyDown={onKeyDown}>
-            <li className={styles.reaperCell} aria-hidden="true">
-              <img
-                className={styles.reaper}
-                src={REAPER_URL}
-                width={REAPER_SIZE.width}
-                height={REAPER_SIZE.height}
-                alt=""
-                data-motion={motion ? 'animated' : 'still'}
-              />
-            </li>
-            {sorted.map((g, i) => (
-              <Gravestone
-                key={g.id}
-                ref={(el) => {
-                  if (el) buttons.current.set(g.id, el);
-                  else buttons.current.delete(g.id);
-                }}
-                grave={g}
-                now={now}
-                selected={g.id === selectedId}
-                highlighted={g.id === highlightId}
-                styleId={styleId}
-                back={!narrow && i % 2 === 1}
-                motion={motion}
-                onSelect={select}
-              />
-            ))}
-          </ul>
+          <div className={styles.field}>
+            <button
+              type="button"
+              className={styles.arrow}
+              aria-label="Previous grave"
+              disabled={tiles.length < 2}
+              onClick={() => turn(-1)}
+            >
+              <PixelIcon name="left" size={3} />
+            </button>
+            <ul className={styles.grid} aria-label="Gravestones">
+              {tiles.map((g, i) => (
+                <Gravestone
+                  key={g.id}
+                  ref={(el) => {
+                    if (el) buttons.current.set(g.id, el);
+                    else buttons.current.delete(g.id);
+                  }}
+                  grave={g}
+                  now={now}
+                  selected={g.id === selectedId}
+                  highlighted={g.id === highlightId}
+                  styleId={styleId}
+                  back={!narrow && i < backCount}
+                  motion={motion}
+                  current={i === currentIndex}
+                  onSelect={select}
+                  onFocus={() => setCurrentId(g.id)}
+                  onKeyDown={(e) => onKeyDown(e, i)}
+                />
+              ))}
+            </ul>
+            <button
+              type="button"
+              className={styles.arrow}
+              aria-label="Next grave"
+              disabled={tiles.length < 2}
+              onClick={() => turn(1)}
+            >
+              <PixelIcon name="right" size={3} />
+            </button>
+            <p className={styles.position} aria-live="polite">
+              Grave {currentIndex + 1} of {tiles.length}
+            </p>
+          </div>
         )}
         {children}
       </section>
-      {selected && (
-        <DetailsPanel
-          key={selected.id}
-          grave={selected}
-          now={now}
-          modal={narrow}
-          onClose={() => onSelect(null)}
-          {...actions}
-        />
+      {shown && (
+        <div className={styles.sidebar} onFocus={() => !selected && setPinnedId(shown.id)}>
+          <DetailsPanel
+            key={shown.id}
+            grave={shown}
+            now={now}
+            modal={narrow}
+            autoFocus={shown.id === selectedId}
+            onClose={close}
+            {...actions}
+          />
+        </div>
       )}
     </div>
   );

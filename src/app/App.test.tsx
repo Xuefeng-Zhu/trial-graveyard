@@ -1,4 +1,5 @@
 import 'fake-indexeddb/auto';
+import { readFileSync } from 'node:fs';
 import { clear } from 'idb-keyval';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { axe } from 'vitest-axe';
@@ -323,7 +324,7 @@ describe('pixel graveyard scene', () => {
     expect(within(grid).getByText('Kept')).toBeInTheDocument();
     expect(within(grid).getByText('Overdue')).toBeInTheDocument();
     expect(within(grid).getByText('60h left')).toBeInTheDocument();
-    expect(within(grid).getByText('20 days')).toBeInTheDocument();
+    expect(within(grid).getByText('20d left')).toBeInTheDocument();
     expect(within(grid).getAllByTestId('sparks').length).toBeGreaterThan(0);
     expect(within(grid).getAllByTestId('zombie-hand').length).toBeGreaterThan(0);
   });
@@ -356,10 +357,10 @@ describe('selection and the details panel', () => {
     expect(tile).toHaveAttribute('aria-pressed', 'false');
     fireEvent.click(tile);
     expect(tile).toHaveAttribute('aria-pressed', 'true');
-    const panel = screen.getByRole('dialog', { name: 'Phantomflix' });
-    expect(panel).toHaveAttribute('aria-modal', 'false');
+    const panel = screen.getByRole('region', { name: 'Phantomflix' });
+    expect(panel).not.toHaveAttribute('aria-modal');
     expect(panel).toHaveFocus();
-    for (const text of ['Price', 'Cadence', 'Next charge', 'Remaining', 'Status', 'Reminders', /48 hours before/, /Morning of/]) {
+    for (const text of ['Charge date', 'Price', 'Remaining', 'Status', 'Reminders', /48 hours before/, /Morning of/]) {
       expect(within(panel).getByText(text)).toBeInTheDocument();
     }
     expect(within(panel).getByRole('link', { name: /Cancel now/ })).toHaveAttribute('rel', 'noopener noreferrer');
@@ -367,16 +368,31 @@ describe('selection and the details panel', () => {
     expect(store.getState().progress.ledger.filter((e) => e.kind === 'review')).toHaveLength(1);
   });
 
-  it('lays the details out with a title bar, a close icon and a primary Exorcise button', async () => {
+  it('keeps a details sidebar open on the most urgent grave without stealing focus', async () => {
+    await withGrave();
+    const panel = screen.getByRole('region', { name: 'Phantomflix' });
+    expect(panel).not.toHaveFocus();
+    expect(stone(/Phantomflix/)).toHaveAttribute('data-selected', 'true');
+    expect(stone(/Phantomflix/)).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(stone(/Wraithwave/));
+    expect(screen.getByRole('region', { name: 'Wraithwave' })).toHaveFocus();
+    expect(screen.queryByRole('region', { name: 'Phantomflix' })).not.toBeInTheDocument();
+  });
+
+  it('lays the details out with a title bar, a 2x2 stat grid and a primary Exorcise button', async () => {
     await withGrave();
     fireEvent.click(stone(/Phantomflix/));
-    const panel = screen.getByRole('dialog', { name: 'Phantomflix' });
+    const panel = screen.getByRole('region', { name: 'Phantomflix' });
     const heading = within(panel).getByRole('heading', { name: 'Phantomflix' });
-    const head = heading.parentElement as HTMLElement;
+    const head = heading.closest('[class*="detailsHead"]') as HTMLElement;
     expect(within(head).getByRole('button', { name: /^Close details for Phantomflix/ })).toBeInTheDocument();
-    expect(within(panel).getAllByText(/^(Price|Cadence|Next charge|Remaining|Status)$/)).toHaveLength(5);
-    const exorcise = within(panel).getByRole('button', { name: /^Exorcise Trial/ });
+    expect(within(head).getByText('Calm')).toBeInTheDocument();
+    expect(within(panel).getAllByText(/^(Charge date|Price|Remaining|Status)$/)).toHaveLength(4);
+    const exorcise = within(panel).getByRole('button', { name: /^Exorcise\s*Phantomflix/ });
     expect(exorcise.className).toMatch(/primary/);
+    const labels = within(panel).getAllByRole('button').map((b) => b.textContent);
+    expect(labels.indexOf(exorcise.textContent)).toBeLessThan(labels.findIndex((t) => t?.startsWith('I cancelled')));
+    expect(within(panel).getByRole('button', { name: /^Edit trial/ })).toBeInTheDocument();
   });
 
   it('moves between gravestones with the arrow keys', async () => {
@@ -397,12 +413,13 @@ describe('selection and the details panel', () => {
     const tile = stone(/Wraithwave/);
     tile.focus();
     fireEvent.click(tile);
-    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    fireEvent.keyDown(screen.getByRole('region', { name: 'Wraithwave' }), { key: 'Escape' });
+    expect(screen.queryByRole('region', { name: 'Wraithwave' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Phantomflix' })).not.toBeInTheDocument();
     await waitFor(() => expect(tile).toHaveFocus());
     fireEvent.click(tile);
     fireEvent.click(screen.getByRole('button', { name: /^Close/ }));
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Wraithwave' })).not.toBeInTheDocument();
   });
 
   it('is a modal bottom sheet on narrow screens and traps focus', async () => {
@@ -428,6 +445,21 @@ describe('selection and the details panel', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
+  it('shows one grave at a time on phones with Previous and Next arrows', async () => {
+    await withGrave(true);
+    expect(screen.getByText('Grave 1 of 2')).toBeInTheDocument();
+    expect(stone(/Phantomflix/).closest('li')).toHaveAttribute('data-current', 'true');
+    fireEvent.click(screen.getByRole('button', { name: 'Next grave' }));
+    expect(screen.getByText('Grave 2 of 2')).toBeInTheDocument();
+    expect(stone(/Wraithwave/).closest('li')).toHaveAttribute('data-current', 'true');
+    fireEvent.click(screen.getByRole('button', { name: 'Next grave' }));
+    expect(screen.getByText('Grave 1 of 2')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Previous grave' }));
+    expect(screen.getByText('Grave 2 of 2')).toBeInTheDocument();
+    // No sidebar on phones until a grave is opened.
+    expect(screen.queryByRole('region', { name: 'Wraithwave' })).not.toBeInTheDocument();
+  });
+
   it('drops the selection when the selected trial is deleted', async () => {
     await withGrave();
     fireEvent.click(stone(/Phantomflix/));
@@ -435,7 +467,7 @@ describe('selection and the details panel', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Keep grave/ }));
     fireEvent.click(screen.getByRole('button', { name: /^Delete/ }));
     fireEvent.click(screen.getByRole('button', { name: /^Confirm delete/ }));
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Phantomflix' })).not.toBeInTheDocument();
   });
 
   it('has no axe violations with the panel open', async () => {
@@ -460,7 +492,7 @@ describe('Exorcise flow', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 
     fireEvent.click(stone(/Phantomflix/));
-    fireEvent.click(screen.getByRole('button', { name: /^Exorcise\s*Trial\s*Phantomflix/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Exorcise\s*Phantomflix/ }));
     fireEvent.click(within(screen.getByRole('dialog', { name: 'Exorcise Phantomflix' })).getByRole('button', { name: "It's exorcised" }));
     expect(store.getState().graves[0]?.status).toBe('cancelled');
     expect(store.getState().progress.ledger.some((e) => e.kind === 'cancel')).toBe(true);
@@ -516,13 +548,36 @@ describe('navigation and views', () => {
     }
   });
 
-  it('the level badge opens the collection and the quest card opens quests', async () => {
+  it('shows the level on the quest card, which opens quests', async () => {
     await settle(setup(false));
     addTrial('Phantomflix', '2026-10-20', '15.49');
-    fireEvent.click(screen.getByRole('button', { name: /Daily Quest\s*Cancel 1 trial \(0\/1\)/ }));
+    const quest = screen.getByRole('button', { name: /Daily Quest\s*Cancel 1 trial \(0\/1\)\s*Lv\. 1, 10 XP/ });
+    fireEvent.click(quest);
     expect(screen.getByRole('heading', { name: 'Daily quest' })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /^Level 1/ }));
-    expect(screen.getByRole('heading', { name: 'Gravestone styles' })).toBeInTheDocument();
+  });
+
+  it('shows the page title, grave count and export buttons with the scene', async () => {
+    const store = setup(false);
+    await settle(store);
+    act(() => store.getState().loadDemo(NOW));
+    expect(screen.getByRole('heading', { name: 'Your graveyard' })).toBeInTheDocument();
+    expect(screen.getByText('8 graves')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Export all active to calendar' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Export all hauntings' })).toBeEnabled();
+    expect(screen.queryByTestId('saved-counter')?.closest('nav')).toBeNull();
+  });
+
+  it('has Daylight and Sound toggles in the header, off by default and hidden on Settings', async () => {
+    const store = setup(false);
+    await settle(store);
+    const daylight = screen.getByRole('button', { name: 'Daylight mode: OFF' });
+    expect(daylight).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByRole('button', { name: 'Sound: OFF' })).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(daylight);
+    expect(store.getState().settings.daylight).toBe(true);
+    expect(screen.getByRole('button', { name: 'Daylight mode: ON' })).toHaveAttribute('aria-pressed', 'true');
+    goTo('Settings');
+    expect(screen.queryByRole('button', { name: /Daylight mode: (ON|OFF)/ })).not.toBeInTheDocument();
   });
 
   it('shows level, XP and the daily quest in Quests', async () => {
@@ -831,8 +886,13 @@ describe('accessibility and feedback (issue 40)', () => {
     const nav = screen.getByRole('navigation', { name: 'Main' });
     const current = within(nav).getAllByRole('button').filter((b) => b.getAttribute('aria-current') === 'page');
     expect(current).toHaveLength(1);
-    expect(current[0]).toHaveTextContent('\u25B6');
     expect(current[0]).toHaveAccessibleName('Quests');
+    // Every tab has a pixel icon; the current one is underlined with a green bar (not colour alone).
+    expect(within(nav).getAllByRole('button').every((b) => b.querySelector('svg'))).toBe(true);
+    const css = readFileSync('src/features/cemetery/topnav.module.css', 'utf8');
+    const rule = /\.tab\[aria-current='page'\] \{([^}]*)\}/.exec(css)![1]!;
+    expect(rule).toMatch(/text-decoration: underline/);
+    expect(rule).toMatch(/box-shadow: inset 0 -3px 0 var\(--color-accent\)/);
   });
 
   it('remembers the last tab across a reload', () => {
