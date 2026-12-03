@@ -193,7 +193,7 @@
 /* Light name plate under the monogram, drawn above the crack sprites so the name and price stay readable. */
 .plaque {
   position: absolute;
-  z-index: 2;
+  z-index: 4;
   right: calc(-2 * var(--u));
   bottom: calc(3 * var(--u));
   left: calc(-2 * var(--u));
@@ -234,6 +234,12 @@
 .tile[data-depth='back'] .name,
 .tile[data-depth='back'] .price {
   font-size: 0.75rem;
+}
+
+/* The back-row stone is smaller, so its plate reaches a little further out to fit names on one line. */
+.tile[data-depth='back'] .plaque {
+  right: calc(-3 * var(--u));
+  left: calc(-3 * var(--u));
 }
 
 /* State chip: "11d left", "57h left", "Overdue", "Cancelled" or "Kept". */

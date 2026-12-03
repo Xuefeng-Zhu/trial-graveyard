@@ -105,6 +105,7 @@
 }
 
 .toastButton {
+  flex: none;
   min-height: 44px;
   min-width: 44px;
 }
@@ -180,6 +181,11 @@
 
   .shell[data-feedback='on'] {
     padding-bottom: calc(86px + 5.5rem + env(safe-area-inset-bottom));
+  }
+
+  /* Export buttons share one width on phones instead of two ragged lengths. */
+  .footerActions > * {
+    flex: 1 1 100%;
   }
 
   .feedback {

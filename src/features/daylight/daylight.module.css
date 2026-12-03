@@ -34,9 +34,9 @@
   margin: var(--space-3) 0 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 30rem), 1fr));
   gap: var(--space-3);
 }
+
 
 /* "Next to bite" beside the at-risk and saved totals on wide screens, stacked on phones. */
 .summary {
@@ -58,7 +58,7 @@
 /* Card actions: Exorcise and Cancel now span the card, the rest sit in an even grid of equal buttons. */
 .cardActions {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.5rem), 1fr));
   gap: var(--space-2);
 }
 
@@ -171,6 +171,11 @@
     gap: var(--space-4);
   }
 
+  .listHead .actions,
+  .listHead .actions > .button {
+    flex: 1 1 100%;
+  }
+
   .button {
     min-height: 44px;
     min-width: 44px;
@@ -221,7 +226,10 @@
   flex: 1 1 100%;
 }
 
-/* The epitaph pushes the card's actions to the bottom so cards in one row line up. */
-.cardActions {
-  margin-top: auto;
+
+/* Wide screens: the four facts sit in one row, like a calm table row. */
+@media (min-width: 760px) {
+  .facts {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }

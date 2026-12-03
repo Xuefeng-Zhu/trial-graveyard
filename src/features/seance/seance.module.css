@@ -10,6 +10,7 @@
 
 .panel {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
   min-width: 0;
   padding: var(--space-4);
@@ -38,6 +39,8 @@
 
 .row {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
   gap: var(--space-2);
   padding: var(--space-3);
   background: var(--color-bg);
@@ -60,6 +63,7 @@
 
 .snippet {
   margin: 0;
+  overflow-wrap: anywhere;
   font-size: 0.9rem;
   color: var(--color-text-muted);
   border-left: 4px solid var(--color-border);
