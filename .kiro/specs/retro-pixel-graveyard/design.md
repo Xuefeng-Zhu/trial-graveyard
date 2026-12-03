@@ -11,7 +11,8 @@ src/
   state/storage.ts           ProgressState { ledger, styleId }, optional `progress` field (R6.8)
   state/store.ts             reviewGrave, selectStyle, XP earned in add/cancel/exorcise/undo
   design/tokens.css, fonts.ts  Palette, Press Start 2P + Inter (R1)
-  features/pixel/            scene, gravestone, HUD, quest, collection (later tasks)
+  design/pixel/PixelIcon.tsx 8x8 one-colour icons for tabs, HUD and buttons
+  features/cemetery/         TopNav, Cemetery (scene + sidebar), Gravestone, BottomHud + SceneTotals, DetailsPanel, views
 public/pixel/                graveyard-bg.png (384x216), reaper.png (49x56)
 ```
 
@@ -41,7 +42,26 @@ Thresholds are never repeated; only the stage to kind table lives in the module.
 ## 5. Exorcise (R5.2)
 The Exorcise button opens the existing `ExorcismPanel`. Only "It's exorcised" calls `store.exorcise`. Copy before that says "Cancel with the provider", never "cancelled".
 
-## 6. Testing
+## 6. Layout (issue #48, aligned with the Codex build on `codex/sol-from-scratch`)
+Typography: Press Start 2P for the logo and headings only. Body text, labels, chips and buttons use Inter (600/700) at 0.75rem or more.
+
+### Desktop (1440)
+- **Header** (`TopNav`): logo left; tabs centre, each a pixel icon plus label (Graveyard, Quests, Collection, Add trial, Savings, Settings); the current tab has a raised tile, an underlined label and a 3 px green bar. Right: `Daylight mode: ON/OFF` and `Sound: ON/OFF` toggles with `aria-pressed`. They are hidden on Settings, which has its own copies. Level and saved are not in the header.
+- **Page title**: "Your graveyard" (h2) with "N graves" on the right.
+- **Stage** (`Cemetery`): the framed scene on the left and a 310 px details sidebar on the right.
+- **Scene**: backdrop at an integer scale (3x from 769 px), gravestones in rows of four. Calm, kept and cancelled stones go to the back row (scale 6, used when there are more than four), warning and critical stones to the front (scale 8), so rising graves move toward the viewer. Each stone has a two-letter monogram on a dark brand-coloured square (a ghost icon when kept), a light name plate (name and price; `$X saved` when cancelled, monthly cost when kept) and a state chip (`11d left`, `57h left`, `Overdue`, `Cancelled`, `Kept`). Urgent stones keep their cracks and zombie hand. The sidebar's grave gets a green outline box.
+- **Overlays**: top-left `At risk this week $X | N overdue`; top-right the `$X saved` coin badge (`saved-counter`). Bottom-left the Daily Quest card (opens Quests) with `Lv. N` and an XP bar; bottom-centre the reaper on the path; bottom-right the Next charge card (`name · time left · price`) above the green `Exorcise Trials (n)` button, n = active trials.
+- **Sidebar** (`DetailsPanel`, a labelled region): monogram, name and state word; a 2x2 grid of Charge date, Price, Remaining, Status; primary Exorcise; Cancel now; I cancelled / Keep it; Add to calendar; Add haunting to calendar; Edit trial / Delete (red, with confirm); then the reminder times. It opens on the most urgent grave without taking focus. Clicking a stone shows that grave and moves focus in; X or Escape closes it and returns focus to the stone. Focus also moves in when the shown grave's status changes.
+- **Below the scene**: Export all active to calendar, Export all hauntings.
+
+### Phone (360) and tablet
+- Below 901 px the tabs become a fixed bottom bar (icon above label) and the header stacks the logo over the toggles.
+- The scene is a carousel: one stone, Previous and Next arrows, `Grave i of n`. The HUD stacks the quest card next to a small reaper, then the next-charge card beside the Exorcise button. Details open as a modal bottom sheet that traps focus.
+
+### Daylight
+Page title, a "Next to bite" card with `Exorcise next trial`, an at-risk line, the list (one card per grave: name, 2x2 stat grid, Exorcise first and full width, then the other actions) and the Mausoleum last. No scene, no motion.
+
+## 7. Testing
 - Example and fast-check property tests for `pixelState` (monotonic, agrees with `getStage` and `motionFor`) and `xp` (level monotonic, progress in [0, 1], quest capped).
 - Property test that savings and stats outputs are identical before and after XP calculations.
 - Store tests for earning, undo, style selection, persistence and default loading.
