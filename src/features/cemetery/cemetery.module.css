@@ -51,7 +51,8 @@
   background-color: var(--palette-midnight);
   background-repeat: no-repeat;
   background-position: center bottom;
-  background-size: calc(384px * var(--px)) calc(216px * var(--px));
+  /* Cover the whole frame so no empty strip shows beside or above the backdrop at any width. */
+  background-size: cover;
   image-rendering: pixelated;
   border: 1px solid #8a6eae;
   box-shadow:
@@ -127,7 +128,7 @@
   z-index: 2;
   display: grid;
   align-items: end;
-  padding: clamp(40px, 7vw, 96px) clamp(14px, 3vw, 44px) 8px;
+  padding: clamp(40px, 7vw, 96px) clamp(14px, 3vw, 44px) 20px;
 }
 
 .grid {
@@ -192,10 +193,10 @@
 /* Light name plate under the monogram, drawn above the crack sprites so the name and price stay readable. */
 .plaque {
   position: absolute;
-  z-index: 2;
-  right: calc(-0.5 * var(--u));
+  z-index: 4;
+  right: calc(-2 * var(--u));
   bottom: calc(3 * var(--u));
-  left: calc(-0.5 * var(--u));
+  left: calc(-2 * var(--u));
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -220,9 +221,25 @@
   white-space: nowrap;
 }
 
+/* Long names wrap onto a second line instead of being cut ("Wraithwave Pre…"). */
+.name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 .tile[data-depth='back'] .name,
 .tile[data-depth='back'] .price {
   font-size: 0.75rem;
+}
+
+/* The back-row stone is smaller, so its plate reaches a little further out to fit names on one line. */
+.tile[data-depth='back'] .plaque {
+  right: calc(-3 * var(--u));
+  left: calc(-3 * var(--u));
 }
 
 /* State chip: "11d left", "57h left", "Overdue", "Cancelled" or "Kept". */
@@ -254,11 +271,12 @@
   --chip: #d8edff;
 }
 
+/* The zombie hand claws up just above the name plate's right corner, so the wider plate never hides it. */
 .hand {
   position: absolute;
   z-index: 3;
   right: calc(-1.5 * var(--u));
-  bottom: calc(0.5 * var(--u));
+  bottom: calc(7 * var(--u));
 }
 
 .sparks {
@@ -467,6 +485,11 @@
 }
 
 .details:focus {
+  outline: none;
+}
+
+/* Only keyboard focus draws the ring; opening the panel with a click or tap does not. */
+.details:focus-visible {
   outline: var(--focus-ring);
 }
 
@@ -600,42 +623,65 @@
 }
 
 /* ---------- Other views ---------- */
+/* Panels size to their content. Panels in one row share the tallest height, and the decorative
+   sprites sit in a short footer strip at the bottom of each panel instead of floating in empty space. */
 .viewGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
   align-items: stretch;
   gap: var(--space-4);
-  min-height: max(20rem, calc(100dvh - 16rem));
-  grid-auto-rows: 1fr;
 }
 
 .viewGrid > section {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
+  min-width: 0;
+}
+
+/* Savings has four panels: one row on very wide screens, 2x2 on laptops, stacked on phones. */
+.savingsGrid {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 700px) {
+  .savingsGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1500px) {
+  .savingsGrid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.viewGrid > section > p,
+.viewScreen > p {
+  margin: 0;
 }
 
 .viewArt {
   display: flex;
   align-items: flex-end;
-  justify-content: space-around;
-  gap: var(--space-3);
+  justify-content: center;
+  gap: var(--space-6);
   margin-top: auto;
   padding-top: var(--space-3);
+  border-top: 1px dashed var(--color-line);
 }
 
 .viewScreen {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  min-height: max(20rem, calc(100dvh - 16rem));
 }
 
 .bar {
   display: block;
   width: 100%;
   height: 16px;
-  margin: var(--space-2) 0;
+  margin: 0;
   accent-color: var(--color-accent);
 }
 
@@ -643,6 +689,11 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
+}
+
+/* Quest call to action: a normal-sized button, not a full-width bar. */
+.viewGrid > section > button {
+  align-self: flex-start;
 }
 
 .collection {
@@ -675,20 +726,68 @@
 .row {
   display: flex;
   flex-wrap: wrap;
+  align-items: flex-start;
   gap: var(--space-3);
+}
+
+/* The share button's live status line takes no room until it has something to say,
+   so every button in the row keeps the same height. */
+.row > div > p[role='status'] {
+  margin: 0.25rem 0 0;
+  font-size: 0.85rem;
+}
+
+.row > div > p[role='status']:empty {
+  margin: 0;
 }
 
 /* ---------- Data tools (Settings) ---------- */
 .dataTools {
-  margin-top: var(--space-4);
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}
+
+.dataTools > h3,
+.dataTools > p {
+  margin: 0;
 }
 
 .dataBox {
-  margin-top: var(--space-3);
-  padding: var(--space-3);
-  border: 4px solid var(--color-border);
   display: grid;
   gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-raised);
+  border: 1px solid var(--color-frame);
+}
+
+.dataBox p {
+  margin: 0;
+}
+
+/* "Type DELETE to confirm": label above a themed input, like the trial form. */
+.dataBox label {
+  display: grid;
+  gap: var(--space-1);
+  max-width: 20rem;
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+}
+
+.dataBox input {
+  min-height: 44px;
+  padding: var(--space-2) var(--space-3);
+  font: inherit;
+  font-size: 1rem;
+  color: var(--color-text);
+  background: var(--color-bg);
+  border: 2px solid var(--color-border);
+  border-radius: 0;
+}
+
+.dataBox input:focus-visible {
+  border-color: var(--color-accent);
+  outline: var(--focus-ring);
 }
 
 /* ---------- Tablet and phone ---------- */
@@ -725,6 +824,11 @@
     overflow-y: auto;
   }
 
+  /* Room for the feedback dock (undo toast) so it never covers the sheet's last actions. */
+  :global(html[data-feedback='on']) .sheet {
+    padding-bottom: calc(12px + 9rem);
+  }
+
   /* One grave at a time, with Previous and Next arrows and "Grave 6 of 8". */
   .scene {
     min-height: 540px;
@@ -740,15 +844,18 @@
     font-size: 0.74rem;
   }
 
+  /* The overdue count wraps to its own line here, so the divider bar would dangle. */
   .risk span {
+    flex-basis: 100%;
     margin-left: 0;
-    padding-left: 0.3rem;
+    padding-left: 0;
+    border-left: 0;
   }
 
   .field {
     grid-template-columns: 44px minmax(0, 1fr) 44px;
     align-items: center;
-    padding: 80px 12px 0;
+    padding: 80px 12px 8px;
   }
 
   .grid {

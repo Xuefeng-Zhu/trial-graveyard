@@ -98,7 +98,7 @@ function GraveItem({ grave, now, ...actions }: { grave: Grave; now: Date } & Omi
         </div>
       </dl>
       {view.kind === 'tombstone' && <p className={styles.epitaph}>{view.epitaph}</p>}
-      <div className={styles.actions}>
+      <div className={styles.cardActions}>
         {grave.status === 'active' && (
           <>
             <button type="button" className={`${styles.button} ${styles.primary} ${styles.wide}`} onClick={() => actions.onExorcise(grave.id)}>
@@ -184,14 +184,24 @@ export function DaylightList({ graves, now, lead, ...actions }: DaylightListProp
   const active = graves.filter((g) => g.status === 'active');
   const atRisk = atRiskByCurrency(graves, now);
   const overdue = overdueTrials(graves, now).length;
+  const saved = totalSavedByCurrency(graves);
   return (
     <div className={styles.root}>
-      {lead}
-      <p className={styles.atRisk}>
-        At risk this week{' '}
-        <strong>{atRisk.length ? atRisk.map((t) => formatMoney(t.cents, t.currency)).join(', ') : formatMoney(0, 'USD')}</strong>
-        {overdue > 0 && <> · {overdue} overdue</>}
-      </p>
+      <div className={styles.summary}>
+        {lead}
+        {/* The same totals the night scene shows in its top overlays. */}
+        <div className={styles.totals}>
+          <p className={styles.atRisk}>
+            At risk this week{' '}
+            <strong>{atRisk.length ? atRisk.map((t) => formatMoney(t.cents, t.currency)).join(', ') : formatMoney(0, 'USD')}</strong>
+            {overdue > 0 && <> · {overdue} overdue</>}
+          </p>
+          <p className={styles.atRisk}>
+            Saved so far{' '}
+            <strong>{saved.length ? saved.map((t) => formatMoney(t.cents, t.currency)).join(', ') : formatMoney(0, 'USD')}</strong>
+          </p>
+        </div>
+      </div>
       <section aria-labelledby="graves-heading">
         <div className={styles.listHead}>
           <h2 id="graves-heading">Graves</h2>

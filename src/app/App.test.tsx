@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createGraveStore } from '../state/store';
 import { NO_CANCEL_URL_TEXT, EMPTY_MAUSOLEUM_TEXT } from '../features/daylight/DaylightList';
 import { NAV_ITEMS } from '../features/cemetery';
-import { App } from './App';
+import { App, DOWNLOAD_NOTE_MS } from './App';
 import { isSoundEnabled, setSoundEnabled } from '../design/sounds';
 import { addTrial, goTo } from '../test-utils/appActions';
 
@@ -567,7 +567,7 @@ describe('navigation and views', () => {
     expect(screen.queryByTestId('saved-counter')?.closest('nav')).toBeNull();
   });
 
-  it('has Daylight and Sound toggles in the header, off by default and hidden on Settings', async () => {
+  it('has Daylight and Sound toggles in the header, off by default, on every tab', async () => {
     const store = setup(false);
     await settle(store);
     const daylight = screen.getByRole('button', { name: 'Daylight mode: OFF' });
@@ -576,8 +576,16 @@ describe('navigation and views', () => {
     fireEvent.click(daylight);
     expect(store.getState().settings.daylight).toBe(true);
     expect(screen.getByRole('button', { name: 'Daylight mode: ON' })).toHaveAttribute('aria-pressed', 'true');
-    goTo('Settings');
-    expect(screen.queryByRole('button', { name: /Daylight mode: (ON|OFF)/ })).not.toBeInTheDocument();
+    // The header is identical on every tab, so the toggles never move or disappear.
+    for (const tab of ['Quests', 'Collection', 'Add trial', 'Savings', 'Settings']) {
+      goTo(tab);
+      const header = screen.getByRole('banner');
+      expect(within(header).getByRole('button', { name: 'Daylight mode: ON' })).toBeInTheDocument();
+      expect(within(header).getByRole('button', { name: 'Sound: OFF' })).toBeInTheDocument();
+    }
+    // Settings has no second copy of the header toggles.
+    expect(screen.getAllByRole('button', { name: /^Daylight mode/ })).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: /^Sound/ })).toHaveLength(1);
   });
 
   it('shows level, XP and the daily quest in Quests', async () => {
@@ -814,11 +822,11 @@ describe('sound toggle', () => {
   it('is off by default, exposes aria-pressed and persists the choice', () => {
     const store = setup();
     goTo('Settings');
-    const toggle = screen.getByRole('button', { name: 'Sound: off' });
+    const toggle = screen.getByRole('button', { name: 'Sound: OFF' });
     expect(toggle).toHaveAttribute('aria-pressed', 'false');
     expect(isSoundEnabled()).toBe(false);
     fireEvent.click(toggle);
-    expect(screen.getByRole('button', { name: 'Sound: on' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Sound: ON' })).toHaveAttribute('aria-pressed', 'true');
     expect(store.getState().settings.soundOn).toBe(true);
     expect(isSoundEnabled()).toBe(true);
   });
@@ -828,7 +836,7 @@ describe('sound toggle', () => {
     store.setState((s) => ({ settings: { ...s.settings, soundOn: true, daylight: true } }));
     render(<App store={store} clock={clock} />);
     goTo('Settings');
-    expect(screen.getByRole('button', { name: 'Sound: on' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Sound: ON' })).toHaveAttribute('aria-pressed', 'true');
     expect(isSoundEnabled()).toBe(true);
   });
 
@@ -857,7 +865,7 @@ describe('sound toggle', () => {
     );
     setup();
     goTo('Settings');
-    fireEvent.click(screen.getByRole('button', { name: 'Sound: off' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Sound: OFF' }));
     addTrial('Banshee Box', '2026-10-20', '14.95');
     expect(created).toEqual(['osc']);
     fireEvent.click(screen.getByRole('button', { name: /I cancelled/ }));
@@ -871,12 +879,12 @@ describe('accessibility and feedback (issue 40)', () => {
     setup();
     goTo('Settings');
     const daylight = screen.getByRole('button', { name: /^Daylight mode/ });
-    expect(daylight).toHaveTextContent('Daylight mode: on');
+    expect(daylight).toHaveTextContent('Daylight mode: ON');
     expect(daylight).toHaveAttribute('aria-pressed', 'true');
     const calm = screen.getByRole('button', { name: /^Calm mode/ });
-    expect(calm).toHaveTextContent('Calm mode: off');
+    expect(calm).toHaveTextContent('Calm mode: OFF');
     fireEvent.click(calm);
-    expect(calm).toHaveTextContent('Calm mode: on');
+    expect(calm).toHaveTextContent('Calm mode: ON');
     expect(calm).toHaveAttribute('aria-pressed', 'true');
   });
 
@@ -943,6 +951,36 @@ describe('accessibility and feedback (issue 40)', () => {
     fireEvent.click(screen.getByRole('button', { name: /Export all hauntings/ }));
     expect(screen.getByTestId('download-status')).toHaveTextContent('Calendar file downloaded');
     vi.unstubAllGlobals();
+  });
+
+  it('shows the download note and the undo toast in one feedback dock, and clears the note after a while', () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: () => 'blob:x', revokeObjectURL: () => {} }));
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    setup();
+    addTrial('Phantomflix', '2026-10-20', '15.49');
+    fireEvent.click(screen.getByRole('button', { name: /Add to calendar/ }));
+    fireEvent.click(screen.getByRole('button', { name: /I cancelled/ }));
+    const note = screen.getByTestId('download-status');
+    const toast = screen.getByText('Phantomflix is now a tombstone.');
+    // Both messages share one container, so they never land in two different spots.
+    expect(toast.closest('div')?.parentElement).toBe(note.parentElement);
+    expect(document.documentElement.dataset.feedback).toBe('on');
+    act(() => {
+      vi.advanceTimersByTime(DOWNLOAD_NOTE_MS);
+    });
+    expect(screen.getByTestId('download-status')).toHaveTextContent('');
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it('lays out Add trial as helpers plus the form', () => {
+    setup();
+    goTo('Add trial');
+    const form = screen.getByRole('form', { name: 'Grave details' });
+    const reader = screen.getByRole('region', { name: 'Receipt reader' });
+    expect(form.parentElement).not.toBe(reader.parentElement);
+    expect(form.parentElement?.parentElement).toBe(reader.parentElement?.parentElement);
   });
 
   it('has no axe violations in Settings with toggles', async () => {

@@ -25,7 +25,7 @@ export interface TopNavProps {
 /**
  * Logo, tabs and the Daylight and Sound toggles. Each tab has an icon and a label; the current one is
  * underlined with a green bar. On phones the tabs move to a bar fixed at the bottom of the screen.
- * The toggles are hidden on the Settings tab, which has its own copies.
+ * The header is identical on every tab: the toggles always sit at the right, so the tab row never shifts.
  */
 export function TopNav({ view, onView, daylight, soundOn, onToggleDaylight, onToggleSound }: TopNavProps) {
   return (
@@ -48,16 +48,14 @@ export function TopNav({ view, onView, daylight, soundOn, onToggleDaylight, onTo
           </button>
         ))}
       </nav>
-      {view !== 'settings' && (
-        <div className={styles.toggles}>
-          <button type="button" aria-pressed={daylight} onClick={onToggleDaylight}>
-            Daylight mode: {daylight ? 'ON' : 'OFF'}
-          </button>
-          <button type="button" aria-pressed={soundOn} onClick={onToggleSound}>
-            Sound: {soundOn ? 'ON' : 'OFF'}
-          </button>
-        </div>
-      )}
+      <div className={styles.toggles}>
+        <button type="button" aria-pressed={daylight} onClick={onToggleDaylight}>
+          Daylight mode: {daylight ? 'ON' : 'OFF'}
+        </button>
+        <button type="button" aria-pressed={soundOn} onClick={onToggleSound}>
+          Sound: {soundOn ? 'ON' : 'OFF'}
+        </button>
+      </div>
     </header>
   );
 }

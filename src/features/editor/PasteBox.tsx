@@ -39,7 +39,7 @@ export function PasteBox({ onParsed, now, onManual, engine, preprocess }: PasteB
       setMessage(NOTHING_FOUND);
       return;
     }
-    setMessage('Fields summoned. Check them below before saving.');
+    setMessage('Fields summoned. Check the grave details before saving.');
     onParsed(result);
   };
 

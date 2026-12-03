@@ -107,7 +107,7 @@ export function ImageReceipt({ onParsed, onManual, now, engine, preprocess, inco
     setReadout(result);
     setDraft(result.text);
     setPhase('done');
-    setMessage(result.problem ? PROBLEMS[result.problem] : 'Fields summoned. Check them below before saving.');
+    setMessage(result.problem ? PROBLEMS[result.problem] : 'Fields summoned. Check the grave details before saving.');
     if (result.problem !== 'low-confidence' && Object.keys(result.parsed).length > 0) onParsed(result.parsed);
   };
 
