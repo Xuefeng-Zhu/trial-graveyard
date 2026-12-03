@@ -13,7 +13,7 @@ Phase 14 redesign (issue #34) of Trial Graveyard as a retro pixel-art cemetery, 
 
 ### R1. Design system
 1. THE app SHALL use the Palette as CSS tokens in `src/design/tokens.css`.
-2. THE app SHALL use Press Start 2P for headings and numerals and Inter for body text, both self-hosted through `@fontsource`, with no third-party font requests.
+2. THE app SHALL use Press Start 2P for the logo, headings and a few HUD numerals (level, saved coins) and Inter for body text, labels, chips and buttons, both self-hosted through `@fontsource`, with no third-party font requests.
 3. THE app SHALL render pixel art with `image-rendering: pixelated` and integer scaling.
 4. THE Palette text and background pairs SHALL meet WCAG AA contrast, checked in `src/design/design.test.ts`.
 
@@ -63,3 +63,9 @@ Phase 14 redesign (issue #34) of Trial Graveyard as a retro pixel-art cemetery, 
 ### R9. Validation
 1. `npm run typecheck`, `npm test` (100% coverage of `src/domain`), `npm run build` and the accessibility tests SHALL pass.
 2. Screenshots at 360 px and 1440 px SHALL be captured in `docs/screenshots`.
+
+### R10. Layout (issue #48)
+1. ON wide screens THE graveyard SHALL show a page title with the grave count, the framed scene and a persistent details sidebar for the selected grave, with the export buttons below the scene.
+2. THE header SHALL show an icon and label per tab, mark the current tab with an underline and a green bar, and hold the Daylight and Sound toggles. Level and saved SHALL be shown in the scene, not the header.
+3. THE sidebar SHALL NOT take focus on load. WHEN the user opens a grave, focus SHALL move into it, and WHEN it closes, focus SHALL return to the gravestone.
+4. ON phones THE scene SHALL show one gravestone at a time with Previous and Next buttons and its position.

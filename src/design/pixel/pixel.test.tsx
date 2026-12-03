@@ -6,7 +6,7 @@ import { PixelBadge } from './PixelBadge';
 import { PixelButton, pixelLinkClass } from './PixelButton';
 import { PixelPanel } from './PixelPanel';
 import { PixelSprite, runsOf } from './PixelSprite';
-import { Coin, Decoration, GravestoneArt, Monogram } from './Sprites';
+import { Coin, Decoration, GravestoneArt, Monogram, monogramLetters } from './Sprites';
 import { assetUrl } from './assets';
 
 afterEach(cleanup);
@@ -72,9 +72,11 @@ describe('PixelSprite', () => {
 });
 
 describe('Monogram', () => {
-  it('shows the first letter, deterministically, and handles empty names', () => {
+  it('shows two letters, deterministically, and handles empty names', () => {
     const { container, rerender } = render(<Monogram name="  phantomflix" />);
-    expect(container).toHaveTextContent('P');
+    expect(container).toHaveTextContent('PH');
+    expect(monogramLetters('Wraithwave Premium')).toBe('WP');
+    expect(monogramLetters('Grimoire+')).toBe('GR');
     const first = container.firstElementChild!.getAttribute('style');
     rerender(<Monogram name="  phantomflix" />);
     expect(container.firstElementChild!.getAttribute('style')).toBe(first);

@@ -21,7 +21,7 @@ describe.each([
   ['night', night],
   ['daylight', day],
 ])('%s theme contrast (WCAG AA 4.5:1)', (_name, t) => {
-  const backgrounds = ['color-bg', 'color-surface'];
+  const backgrounds = ['color-bg', 'color-surface', 'color-panel', 'color-raised'];
   const texts = [
     'color-text',
     'color-text-muted',

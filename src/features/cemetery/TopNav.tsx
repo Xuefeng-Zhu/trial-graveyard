@@ -1,32 +1,35 @@
-import { Coin, Flame, Skull } from '../../design/pixel';
-import styles from './cemetery.module.css';
+import { PixelIcon, Skull } from '../../design/pixel';
+import type { IconName } from '../../design/pixel';
+import styles from './topnav.module.css';
 
 export type View = 'graveyard' | 'quests' | 'collection' | 'add' | 'savings' | 'settings';
 
-export const NAV_ITEMS: ReadonlyArray<{ view: View; label: string }> = [
-  { view: 'graveyard', label: 'Graveyard' },
-  { view: 'quests', label: 'Quests' },
-  { view: 'collection', label: 'Collection' },
-  { view: 'add', label: 'Add trial' },
-  { view: 'savings', label: 'Savings' },
-  { view: 'settings', label: 'Settings' },
+export const NAV_ITEMS: ReadonlyArray<{ view: View; label: string; icon: IconName }> = [
+  { view: 'graveyard', label: 'Graveyard', icon: 'grave' },
+  { view: 'quests', label: 'Quests', icon: 'quest' },
+  { view: 'collection', label: 'Collection', icon: 'chest' },
+  { view: 'add', label: 'Add trial', icon: 'plus' },
+  { view: 'savings', label: 'Savings', icon: 'coin' },
+  { view: 'settings', label: 'Settings', icon: 'gear' },
 ];
 
 export interface TopNavProps {
   view: View;
   onView: (view: View) => void;
-  level: number;
-  /** e.g. "$127.00 saved" */
-  saved: string;
+  daylight: boolean;
+  soundOn: boolean;
+  onToggleDaylight: () => void;
+  onToggleSound: () => void;
 }
 
 /**
- * Header and navigation in one place. On wide screens the nav is a pill in the top HUD.
- * On phones the same nav sits at the bottom and the header stays compact.
+ * Logo, tabs and the Daylight and Sound toggles. Each tab has an icon and a label; the current one is
+ * underlined with a green bar. On phones the tabs move to a bar fixed at the bottom of the screen.
+ * The toggles are hidden on the Settings tab, which has its own copies.
  */
-export function TopNav({ view, onView, level, saved }: TopNavProps) {
+export function TopNav({ view, onView, daylight, soundOn, onToggleDaylight, onToggleSound }: TopNavProps) {
   return (
-    <header className={styles.hud}>
+    <header className={styles.header}>
       <h1 className={styles.logo}>
         <Skull scale={3} />
         <span>Trial Graveyard</span>
@@ -36,44 +39,25 @@ export function TopNav({ view, onView, level, saved }: TopNavProps) {
           <button
             key={item.view}
             type="button"
-            className={`${styles.navItem} ${styles[`nav-${item.view}`] ?? ''}`}
-            aria-label={item.view === 'add' ? item.label : undefined}
+            className={styles.tab}
             aria-current={view === item.view ? 'page' : undefined}
             onClick={() => onView(item.view)}
           >
-            {view === item.view && (
-              <span className={styles.navMarker} aria-hidden="true">
-                {'\u25B6'}
-              </span>
-            )}
-            {item.view === 'add' ? (
-              <>
-                <span className={styles.full}>{item.label}</span>
-                <span className={styles.short} aria-hidden="true">
-                  Add
-                </span>
-              </>
-            ) : (
-              item.label
-            )}
+            <PixelIcon name={item.icon} />
+            <span>{item.label}</span>
           </button>
         ))}
       </nav>
-      <div className={styles.stats}>
-        <button
-          type="button"
-          className={styles.level}
-          aria-label={`Level ${level}, open collection`}
-          onClick={() => onView('collection')}
-        >
-          <Flame scale={2} />
-          <span aria-hidden="true">Lv. {level}</span>
-        </button>
-        <p className={styles.saved} data-testid="saved-counter">
-          <Coin scale={2} />
-          <span>{saved}</span>
-        </p>
-      </div>
+      {view !== 'settings' && (
+        <div className={styles.toggles}>
+          <button type="button" aria-pressed={daylight} onClick={onToggleDaylight}>
+            Daylight mode: {daylight ? 'ON' : 'OFF'}
+          </button>
+          <button type="button" aria-pressed={soundOn} onClick={onToggleSound}>
+            Sound: {soundOn ? 'ON' : 'OFF'}
+          </button>
+        </div>
+      )}
     </header>
   );
 }

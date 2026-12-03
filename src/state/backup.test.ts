@@ -79,6 +79,32 @@ describe('backup export and import', () => {
     expect(parseBackup(exportBackup(slice([good]), NOW)).ok).toBe(true);
   });
 
+  it('rejects a grave with an invalid createdAt', () => {
+    const bad = graveWith({ id: 'a', createdAt: 'not-a-date' });
+    expect(parseBackup(exportBackup(slice([bad]), NOW)).ok).toBe(false);
+  });
+
+  it('rejects a grave with a createdAt that is an empty string', () => {
+    const bad = graveWith({ id: 'a', createdAt: '' });
+    expect(parseBackup(exportBackup(slice([bad]), NOW)).ok).toBe(false);
+  });
+
+  it('property: a backup with any invalid createdAt never reaches the store', () => {
+    const arbInvalidTimestamp = fc.oneof(
+      fc.constant(''),
+      fc.constant('not-a-date'),
+      fc.constant('2026-13-01'),
+      fc.constant('yesterday'),
+      fc.string({ maxLength: 20 }).filter((s) => Number.isNaN(Date.parse(s))),
+    );
+    fc.assert(
+      fc.property(arbInvalidTimestamp, (createdAt) => {
+        const bad = graveWith({ createdAt });
+        expect(parseBackup(exportBackup(slice([bad]), NOW)).ok).toBe(false);
+      }),
+    );
+  });
+
   it('merge keeps current graves and adds only new ids', () => {
     const mine = slice([graveWith({ id: 'a', name: 'Mine' })]);
     const theirs = slice([graveWith({ id: 'a', name: 'Theirs' }), graveWith({ id: 'b', name: 'New' })]);

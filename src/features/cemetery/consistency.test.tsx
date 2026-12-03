@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { graveWith, H } from '../../domain/arbitraries';
 import type { Grave } from '../../domain/trial';
 import { AtRisk } from '../haunting';
-import { BottomHud } from './BottomHud';
+import { BottomHud, SceneTotals } from './BottomHud';
 import { DetailsPanel } from './DetailsPanel';
 
 const NOW = new Date('2026-11-19T12:00:00.000Z');
@@ -15,10 +15,20 @@ describe('BottomHud next charge', () => {
   it('shows the soonest upcoming trial, not the overdue one, and a separate overdue count', () => {
     const graves = [at(-4, { id: 'a', name: 'Hollowtv' }), at(3, { id: 'b', name: 'Wraithwave Premium' })];
     render(<BottomHud graves={graves} now={NOW} ledger={[]} onOpenQuests={vi.fn()} onExorcise={vi.fn()} />);
-    expect(screen.getByText(/Wraithwave Premium:/)).toBeInTheDocument();
-    expect(screen.queryByText(/Hollowtv:/)).not.toBeInTheDocument();
+    expect(screen.getByText('Wraithwave Premium · 3h left · $15.49/mo')).toBeInTheDocument();
+    expect(screen.queryByText(/Hollowtv ·/)).not.toBeInTheDocument();
+  });
+
+  it('scene overlays show the at-risk total, a separate overdue count and the saved coins', () => {
+    const graves = [
+      at(-4, { id: 'a', name: 'Hollowtv' }),
+      at(3, { id: 'b', name: 'Wraithwave Premium' }),
+      at(-90, { id: 'c', name: 'Banshee Box', status: 'cancelled', priceCents: 1199 }),
+    ];
+    render(<SceneTotals graves={graves} now={NOW} />);
+    expect(screen.getByTestId('at-risk')).toHaveTextContent('At risk this week $15.49');
     expect(screen.getByTestId('hud-overdue')).toHaveTextContent('1 overdue');
-    expect(screen.getByTestId('at-risk')).toHaveTextContent('At risk this week: $15.49');
+    expect(screen.getByTestId('saved-counter')).toHaveTextContent('$11.99 saved');
   });
 
   it('with only overdue trials says no upcoming charges and still exorcises the overdue one', () => {
@@ -42,6 +52,8 @@ describe('DetailsPanel rows', () => {
     render(<DetailsPanel grave={at(57)} now={NOW} modal={false} onClose={vi.fn()} onExorcise={vi.fn()} onCancelled={vi.fn()} onKeep={vi.fn()} onEdit={vi.fn()} onDelete={vi.fn()} onExport={vi.fn()} onHaunt={vi.fn()} />);
     const row = (k: string) => screen.getByText(k, { selector: 'dt' }).parentElement as HTMLElement;
     expect(within(row('Status')).getByText('Warning')).toBeInTheDocument();
-    expect(within(row('Remaining')).getByText(/charges in 57 hours/)).toBeInTheDocument();
+    expect(within(row('Remaining')).getByText('57h left')).toBeInTheDocument();
+    expect(within(row('Price')).getByText('$15.49/mo')).toBeInTheDocument();
+    expect(screen.getAllByText(/^(Charge date|Price|Remaining|Status)$/, { selector: 'dt' })).toHaveLength(4);
   });
 });

@@ -26,6 +26,9 @@ export function DataTools({ onExport, onImport, onClear }: DataToolsProps) {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
+    // Clear any previous pending import or error before reading the new file.
+    setPending(null);
+    setMessage('');
     let text = '';
     try {
       text = await file.text();

@@ -44,3 +44,12 @@ Ordered by the phases of issue #34. Each task leaves the app building and tests 
 - [x] 7.2 Accessibility tests (vitest-axe). [R9.1]
 - [x] 7.3 Screenshots at 360 px and 1440 px in `docs/screenshots`. [R9.2]
 - [x] 7.4 Em dash and trademark sweep. [R8]
+
+## Phase 8: Align with the Codex layout (issue #48)
+- [x] 8.1 Header with icon tabs, green underline and Daylight/Sound toggles; Lv and saved move into the scene. [R6.2, R4]
+- [x] 8.2 Page title with grave count; framed scene plus persistent details sidebar; export buttons below. [R2, R5.1]
+- [x] 8.3 Gravestones in rows of four with monogram badge, light name plate and state chip; urgent stones in front. [R3]
+- [x] 8.4 Scene overlays: at-risk and overdue, saved coins, Daily Quest with level and XP, Next charge and Exorcise Trials. [R5.2, R6]
+- [x] 8.5 Sidebar: title bar, 2x2 stats, Exorcise first, then the other actions; no focus stealing on load. [R5.2, R9.1]
+- [x] 8.6 Inter for body, labels and buttons; pixel font for headings and logo. [R1]
+- [x] 8.7 Phone carousel and Daylight cards; tests updated; screenshots refreshed. [R4, R9.2]

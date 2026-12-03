@@ -2,6 +2,7 @@ import { formatMoney } from '../../domain/savings';
 import { heroCountdown, pickHero, urgency } from '../../domain/hero';
 import { remainingMs } from '../../domain/stage';
 import type { Grave } from '../../domain/trial';
+import { PixelButton } from '../../design/pixel';
 import { useReducedMotion } from '../graveyard/useReducedMotion';
 import styles from './haunting.module.css';
 
@@ -17,10 +18,12 @@ export interface CountdownHeroProps {
   now: Date;
   /** Overrides the OS setting. Tests use this. */
   reducedMotion?: boolean;
+  /** When given, the card offers "Exorcise next trial" for the featured trial. */
+  onExorcise?: (id: string) => void;
 }
 
 /** Features the trial closest to charging, with a live "turns in Xd Yh" countdown. */
-export function CountdownHero({ graves, now, reducedMotion }: CountdownHeroProps) {
+export function CountdownHero({ graves, now, reducedMotion, onExorcise }: CountdownHeroProps) {
   const osReduced = useReducedMotion();
   const reduced = reducedMotion ?? osReduced;
   const hero = pickHero(graves, now);
@@ -46,6 +49,13 @@ export function CountdownHero({ graves, now, reducedMotion }: CountdownHeroProps
         Charges <strong>{formatMoney(hero.priceCents, hero.currency)}</strong>
       </p>
       <p className={styles.heroMood}>{MOOD[level]}</p>
+      {onExorcise && (
+        <div>
+          <PixelButton variant="primary" onClick={() => onExorcise(hero.id)}>
+            Exorcise next trial
+          </PixelButton>
+        </div>
+      )}
     </section>
   );
 }

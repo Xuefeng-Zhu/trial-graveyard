@@ -6,6 +6,7 @@ import { useReducedMotion } from '../features/graveyard';
 import {
   BottomHud,
   Cemetery,
+  SceneTotals,
   CollectionView,
   DataTools,
   downloadBackup,
@@ -17,7 +18,7 @@ import {
 } from '../features/cemetery';
 import type { View } from '../features/cemetery';
 import { PixelButton, PixelPanel, pixelLinkClass } from '../design/pixel';
-import { formatMoney, totalSavedByCurrency } from '../domain/savings';
+import { formatMoney } from '../domain/savings';
 import { progressFor } from '../domain/xp';
 import { isMotionAllowed } from '../domain/motion';
 import { GraveForm, PasteBox, EMPTY_VALUES, prefillFromParse, valuesFromGrave } from '../features/editor';
@@ -25,7 +26,7 @@ import type { FormValues } from '../features/editor';
 import { Seance } from '../features/seance';
 import { Landing } from '../features/landing';
 import { ShareButton } from '../features/share';
-import { ExorcismPanel } from '../features/haunting';
+import { CountdownHero, ExorcismPanel } from '../features/haunting';
 import type { Grave, ValidTrial } from '../domain/trial';
 import { findDuplicate } from '../domain/dedupe';
 import { BACKUP_FILENAME, exportBackup } from '../state/backup';
@@ -208,8 +209,7 @@ export function App({ store = graveStore, clock = defaultClock }: AppProps) {
     : '';
 
   const progress = progressFor(s.progress.ledger);
-  const [primary] = totalSavedByCurrency(s.graves);
-  const saved = `${primary ? formatMoney(primary.cents, primary.currency) : formatMoney(0, 'USD')} saved`;
+  const activeGraves = s.graves.filter((g) => g.status === 'active');
 
   const addPanel = (
     <PixelPanel aria-labelledby="editor-heading" className={styles.editor}>
@@ -269,31 +269,71 @@ export function App({ store = graveStore, clock = defaultClock }: AppProps) {
 
   const graveyard = empty ? (
     <Landing daylight={daylight} onSummon={summon} reducedMotion={!motionAllowed} />
-  ) : daylight ? (
-    <DaylightList graves={s.graves} now={now} {...actions} />
   ) : (
-    <Cemetery
-      graves={s.graves}
-      now={now}
-      styleId={s.progress.styleId}
-      motion={motionAllowed}
-      selectedId={selectedId}
-      onSelect={select}
-      {...actions}
-    >
-      <BottomHud
-        graves={s.graves}
-        now={now}
-        ledger={s.progress.ledger}
-        onOpenQuests={() => go('quests')}
-        onExorcise={setExorcisingId}
-      />
-    </Cemetery>
+    <div className={styles.graveyard}>
+      <div className={styles.pageTitle}>
+        <h2>Your graveyard</h2>
+        <span>
+          {s.graves.length} {s.graves.length === 1 ? 'grave' : 'graves'}
+        </span>
+      </div>
+      {daylight ? (
+        <DaylightList
+          graves={s.graves}
+          now={now}
+          lead={<CountdownHero graves={s.graves} now={now} reducedMotion onExorcise={setExorcisingId} />}
+          {...actions}
+        />
+      ) : (
+        <>
+          <Cemetery
+            graves={s.graves}
+            now={now}
+            styleId={s.progress.styleId}
+            motion={motionAllowed}
+            selectedId={selectedId}
+            onSelect={select}
+            header={<SceneTotals graves={s.graves} now={now} />}
+            {...actions}
+          >
+            <BottomHud
+              graves={s.graves}
+              now={now}
+              ledger={s.progress.ledger}
+              motion={motionAllowed}
+              onOpenQuests={() => go('quests')}
+              onExorcise={setExorcisingId}
+            />
+          </Cemetery>
+          <div className={styles.footerActions}>
+            <PixelButton
+              disabled={activeGraves.length === 0}
+              onClick={() => exportGraves(activeGraves, 'trial-graveyard.ics')}
+            >
+              Export all active to calendar
+            </PixelButton>
+            <PixelButton
+              disabled={activeGraves.length === 0}
+              onClick={() => hauntGraves(activeGraves, 'trial-graveyard-hauntings.ics')}
+            >
+              Export all hauntings
+            </PixelButton>
+          </div>
+        </>
+      )}
+    </div>
   );
 
   return (
     <div className={styles.shell}>
-      <TopNav view={view} onView={go} level={progress.level} saved={saved} />
+      <TopNav
+        view={view}
+        onView={go}
+        daylight={daylight}
+        soundOn={soundOn}
+        onToggleDaylight={s.toggleDaylight}
+        onToggleSound={s.toggleSound}
+      />
 
       {s.notice && (
         <div role="alert" className={styles.notice}>

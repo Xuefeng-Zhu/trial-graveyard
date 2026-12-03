@@ -26,6 +26,12 @@
   --color-moon: #f2ecff;
   --color-focus: #ffb14a;
 
+  /* Framed panels (Codex layout): a dark panel, a raised tile and a muted violet frame. */
+  --color-panel: #19142c;
+  --color-raised: #241b37;
+  --color-frame: #6f5c91;
+  --color-line: #403253;
+
   --stage-sealed: #b8a9d9;
   --stage-cracked: #f2ecff;
   --stage-churning: #ffb14a;
@@ -70,6 +76,10 @@
   --color-warn: #7a4b00;
   --color-border: #5b3fb3;
   --color-focus: #0b57d0;
+  --color-panel: #fcfaff;
+  --color-raised: #e6dff2;
+  --color-frame: #7e6c95;
+  --color-line: #cec2dd;
 
   --stage-sealed: #4d4760;
   --stage-cracked: #3d3560;
