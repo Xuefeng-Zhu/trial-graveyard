@@ -2,7 +2,7 @@ import { addDays, endOfMonth, isSameDay } from 'date-fns';
 import fc from 'fast-check';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { arbNowMs, graveWith } from './arbitraries';
-import { buildHauntingIcs, EARLY_HOURS, reminderTimes } from './haunting';
+import { alarmsText, buildHauntingIcs, EARLY_HOURS, reminderTimes, remindersAhead } from './haunting';
 import { heroCountdown } from './hero';
 import { MS_PER_DAY, MS_PER_HOUR } from './stage';
 import { toLocalIso } from './trial';
@@ -209,5 +209,34 @@ describe('buildHauntingIcs', () => {
     const ics = buildHauntingIcs([graveWith({ chargeAt: toLocalIso(charge) })], NOW);
     const nine = new Date(2026, 9, 31, 9, 0).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
     expect(ics).toContain(`DTSTART:${nine}\r\n`);
+  });
+});
+
+describe('remindersAhead', () => {
+  const charge = new Date(2026, 9, 31, 12, 0);
+
+  it('lists both alarms well before the charge, then drops each one as it passes', () => {
+    expect(remindersAhead(charge, new Date(2026, 9, 25)).map((r) => r.label)).toEqual(['2 days before', 'morning of']);
+    expect(remindersAhead(charge, new Date(2026, 9, 30)).map((r) => r.label)).toEqual(['morning of']);
+    expect(remindersAhead(charge, new Date(2026, 9, 31, 10))).toEqual([]);
+    expect(remindersAhead(new Date('nonsense'), NOW)).toEqual([]);
+  });
+
+  it('reads as one line for the sidebar', () => {
+    expect(alarmsText(remindersAhead(charge, new Date(2026, 9, 25)))).toBe('Alarms: 2 days before, morning of');
+    expect(alarmsText([])).toBe('No alarms left before this charge. Cancel now instead.');
+  });
+
+  it('P: matches exactly the alarms in the haunting file downloaded at the same moment', () => {
+    fc.assert(
+      fc.property(arbNowMs, fc.integer({ min: -3 * MS_PER_DAY, max: 5 * MS_PER_DAY }), (chargeMs, before) => {
+        const g = graveWith({ chargeAt: new Date(chargeMs).toISOString() });
+        const now = new Date(chargeMs - before);
+        const ahead = remindersAhead(new Date(chargeMs), now);
+        const events = buildHauntingIcs([g], now).match(/BEGIN:VALARM/g)?.length ?? 0;
+        expect(events).toBe(ahead.length);
+        for (const r of ahead) expect(r.at.getTime()).toBeGreaterThan(now.getTime());
+      }),
+    );
   });
 });

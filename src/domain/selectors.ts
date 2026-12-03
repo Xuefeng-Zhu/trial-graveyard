@@ -1,5 +1,5 @@
 import { MS_PER_DAY, remainingMs } from './stage';
-import { totalSavedByCurrency } from './savings';
+import { isDodged, totalSavedByCurrency, totalStoppedMonthlyByCurrency } from './savings';
 import type { CurrencyTotal } from './savings';
 import type { Grave } from './trial';
 
@@ -49,10 +49,14 @@ export function atRiskByCurrency(
 }
 
 export interface SavingsSummary {
-  /** Cancelled trials. The count behind every saved figure. */
+  /** Trials cancelled before their charge. The count behind every saved figure. */
   cancelledCount: number;
-  /** Money saved per currency: one charge per cancelled trial. */
+  /** Money saved per currency: one charge per trial cancelled before its charge. */
   saved: CurrencyTotal[];
+  /** Trials cancelled at or after their charge: renewals stopped, never counted as saved. */
+  stoppedCount: number;
+  /** Monthly-equivalent renewals stopped per currency. */
+  stopped: CurrencyTotal[];
   /** Active trials past their charge time. */
   overdueCount: number;
 }
@@ -60,8 +64,10 @@ export interface SavingsSummary {
 /** Single source for the saved and stats figures, so they cannot disagree. */
 export function summarize(graves: readonly Grave[], now: Date): SavingsSummary {
   return {
-    cancelledCount: graves.filter((g) => g.status === 'cancelled').length,
+    cancelledCount: graves.filter(isDodged).length,
     saved: totalSavedByCurrency(graves),
+    stoppedCount: graves.filter((g) => g.status === 'cancelled' && !isDodged(g)).length,
+    stopped: totalStoppedMonthlyByCurrency(graves),
     overdueCount: overdueTrials(graves, now).length,
   };
 }

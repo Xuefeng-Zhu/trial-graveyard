@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent, RefObject } from 'react';
 import { pixelStateFor } from '../../domain/pixelState';
-import { reminderTimes } from '../../domain/haunting';
+import { alarmsText, CALENDAR_HINT_TEXT, remindersAhead } from '../../domain/haunting';
 import { formatEpitaph } from '../../domain/epitaph';
 import { getViewState } from '../../domain/stage';
 import type { Grave } from '../../domain/trial';
@@ -50,7 +50,7 @@ export function DetailsPanel({ grave, now, modal, autoFocus = true, onClose, ...
   const state = pixelStateFor(grave, now);
   const view = getViewState(grave, now);
   const charge = new Date(grave.chargeAt);
-  const reminders = reminderTimes(charge);
+  const ahead = remindersAhead(charge, now);
   const active = grave.status === 'active';
 
   // Move focus into the panel when the user opens it, and again when the status changes (for example after an exorcism).
@@ -158,12 +158,23 @@ export function DetailsPanel({ grave, now, modal, autoFocus = true, onClose, ...
             <PixelButton onClick={() => actions.onKeep(grave.id)}>
               Keep it<span className={styles.srOnly}> {grave.name}</span>
             </PixelButton>
-            <PixelButton className={styles.wide} onClick={() => actions.onExport([grave], `${grave.name}.ics`)}>
+            <PixelButton
+              className={styles.wide}
+              aria-describedby={`calhint-${grave.id}`}
+              onClick={() => actions.onExport([grave], `${grave.name}.ics`)}
+            >
               Add to calendar<span className={styles.srOnly}> for {grave.name}</span>
             </PixelButton>
-            <PixelButton className={styles.wide} onClick={() => actions.onHaunt([grave], `${grave.name}-haunting.ics`)}>
+            <PixelButton
+              className={styles.wide}
+              aria-describedby={`calhint-${grave.id}`}
+              onClick={() => actions.onHaunt([grave], `${grave.name}-haunting.ics`)}
+            >
               Add haunting to calendar<span className={styles.srOnly}> for {grave.name}</span>
             </PixelButton>
+            <span id={`calhint-${grave.id}`} className={`${styles.hint} ${styles.wide}`}>
+              {CALENDAR_HINT_TEXT}
+            </span>
           </>
         )}
         <PixelButton onClick={() => actions.onEdit(grave.id)}>
@@ -196,10 +207,16 @@ export function DetailsPanel({ grave, now, modal, autoFocus = true, onClose, ...
           <h3 id="reminders-heading" className={styles.sectionTitle}>
             Reminders
           </h3>
-          <ul>
-            <li>48 hours before: {dateTime(reminders.early)}</li>
-            <li>Morning of: {dateTime(reminders.morning)}</li>
-          </ul>
+          <p data-testid="alarms-ahead">{alarmsText(ahead)}</p>
+          {ahead.length > 0 && (
+            <ul>
+              {ahead.map((r) => (
+                <li key={r.kind}>
+                  {r.kind === '48h' ? '48 hours before' : 'Morning of'}: {dateTime(r.at)}
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
       )}
     </>

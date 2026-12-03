@@ -29,7 +29,7 @@ afterEach(() => {
 
 describe('Mausoleum', () => {
   const dead = (id: string, cents: number, currency = 'USD'): GraveData =>
-    grave(id, DAY, { status: 'cancelled', priceCents: cents, currency });
+    grave(id, DAY, { status: 'cancelled', priceCents: cents, currency, cancelledAt: NOW.toISOString() });
 
   it('shows zero and an empty state with no cancelled graves', () => {
     render(<Mausoleum graves={[grave('A', DAY)]} reduced />);

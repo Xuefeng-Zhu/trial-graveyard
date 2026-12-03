@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { formatMoney, totalSavedByCurrency } from '../../domain/savings';
+import { cancellationKind, formatMoney, totalSavedByCurrency, totalStoppedMonthlyByCurrency } from '../../domain/savings';
+import { formatStopped } from '../../domain/stats';
 import type { Grave } from '../../domain/trial';
 import styles from './graveyard.module.css';
 
@@ -64,6 +65,22 @@ export function Mausoleum({ graves, reduced }: MausoleumProps) {
         </p>
       )}
       {!primary && <p className={styles.empty}>{MAUSOLEUM_EMPTY_TEXT}</p>}
+      <StoppedNote graves={graves} className={styles.empty} />
     </section>
+  );
+}
+
+/**
+ * "Renewals stopped after the charge: 1 trial, $7.99/mo. Not counted as saved."
+ * Shown only when a trial was cancelled after its charge.
+ */
+export function StoppedNote({ graves, className }: { graves: readonly Grave[]; className?: string }) {
+  const count = graves.filter((g) => cancellationKind(g) === 'stopped').length;
+  if (count === 0) return null;
+  return (
+    <p className={className} data-testid="stopped-renewals">
+      Renewals stopped after the charge: {formatStopped(count, totalStoppedMonthlyByCurrency(graves))}. Not counted as
+      saved.
+    </p>
   );
 }

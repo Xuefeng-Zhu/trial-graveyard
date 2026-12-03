@@ -1,17 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
-import { totalSavedByCurrency } from './savings';
+import { isDodged, totalSavedByCurrency } from './savings';
 import { arbGrave, arbGraves } from './arbitraries';
 
 const sum = (xs: number[]): number => xs.reduce((a, b) => a + b, 0);
 
 describe('totalSavedByCurrency properties', () => {
-  it('P-T1 equals the sum of cancelled graves per currency', () => {
+  it('P-T1 equals the sum of graves cancelled before the charge, per currency', () => {
     fc.assert(
       fc.property(arbGraves, (graves) => {
         for (const t of totalSavedByCurrency(graves)) {
           const expected = sum(
-            graves.filter((g) => g.status === 'cancelled' && g.currency === t.currency).map((g) => g.priceCents),
+            graves.filter((g) => isDodged(g) && g.currency === t.currency).map((g) => g.priceCents),
           );
           expect(t.cents).toBe(expected);
         }

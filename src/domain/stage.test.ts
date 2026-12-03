@@ -1,6 +1,6 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { arbGrave, arbNowMs, arbRemainingMs, graveWith, H } from './arbitraries';
+import { AFTER_CHARGE, arbGrave, arbNowMs, arbRemainingMs, dodgedWith, graveWith, H } from './arbitraries';
 import {
   countdown,
   getStage,
@@ -188,11 +188,22 @@ describe('getViewState', () => {
   });
 
   it('returns a tombstone with epitaph for cancelled graves', () => {
-    const grave = graveWith({ name: 'Necro Audiobooks', priceCents: 1495, status: 'cancelled' });
+    const grave = dodgedWith({ name: 'Necro Audiobooks', priceCents: 1495 });
     expect(getViewState(grave, now)).toEqual({
       kind: 'tombstone',
       epitaph: 'Here lies Necro Audiobooks. Saved you $14.95/mo.',
       savedCents: 1495,
+      dodged: true,
+    });
+  });
+
+  it('returns an honest tombstone with nothing saved when cancelled after the charge', () => {
+    const grave = graveWith({ name: 'Hollowtv', priceCents: 799, status: 'cancelled', cancelledAt: AFTER_CHARGE });
+    expect(getViewState(grave, now)).toEqual({
+      kind: 'tombstone',
+      epitaph: 'Here lies Hollowtv. Cancelled after the charge, stops future renewals.',
+      savedCents: 0,
+      dodged: false,
     });
   });
 

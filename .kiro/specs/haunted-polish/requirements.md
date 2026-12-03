@@ -23,7 +23,7 @@ User story: As a first-time visitor, I want an atmospheric first screen so that 
 2. THE formatter SHALL use `cancelledAt` for the slain month and year, and SHALL format the price with the grave's currency.
 3. IF a grave has a one-time cadence, THEN THE epitaph SHALL show the price without a cadence suffix.
 4. WHEN a grave is cancelled, THE tombstone SHALL show the personalised epitaph.
-5. THE Mausoleum SHALL show a "souls saved" total per currency, equal to the sum of `savedCents` of all cancelled graves in that currency.
+5. THE Mausoleum SHALL show a "souls saved" total per currency, equal to the sum of `savedCents` of all cancelled graves in that currency (non-zero only for graves cancelled before their charge, per `honest-savings` S1).
 6. WHEN a cancellation is undone, THE souls saved total SHALL return to its previous value.
 7. THE epitaph text SHALL be available to assistive technology as plain text, not only as an image or SVG text.
 

@@ -29,10 +29,10 @@ Phase 11 for Trial Graveyard (issue #26, "Kill it before it bites"). The app cat
 1. EACH trial SHALL have an "Exorcise" action that opens a panel with the service's cancel link and 2 to 4 steps.
 2. THE steps SHALL come from a local `cancelGuides` map keyed by the normalized service name. Fictional demo brands SHALL use `*.example` URLs.
 3. IF the service is unknown, THEN THE panel SHALL show a generic guide and a web search link.
-4. WHEN the user confirms "It's exorcised", THE app SHALL bury the trial and add its amount to souls saved.
+4. WHEN the user confirms "It's exorcised", THE app SHALL bury the trial and add its amount to souls saved, only IF the charge instant has not passed. An overdue trial is buried as "renewals stopped" and adds nothing (`honest-savings` S1-S3).
 
 ### B4. Trial-hacker stats
-1. THE app SHALL show trials survived (buried before the charge), dollars dodged this calendar year, average days used before cancelling and trials that escaped (charged).
+1. THE app SHALL show trials survived (buried before the charge), renewals stopped (buried after the charge, never counted as dodged; `honest-savings` S2.3), dollars dodged this calendar year, average days used before cancelling and trials that escaped (charged).
 2. THE stats SHALL be derived only from the stored graves.
 
 ### B5. Quality

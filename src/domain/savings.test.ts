@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { arbCadence, arbCurrency, arbGrave, arbGraves, arbPriceCents, graveWith } from './arbitraries';
-import { epitaph, formatMoney, monthlyCents, savedCents, totalSavedByCurrency } from './savings';
+import { AFTER_CHARGE, arbCadence, arbCurrency, arbGrave, arbGraves, arbPriceCents, BEFORE_CHARGE, dodgedWith, graveWith } from './arbitraries';
+import { epitaph, formatMoney, isDodged, monthlyCents, savedCents, stoppedEpitaph, totalSavedByCurrency } from './savings';
 
 const total = (graves: Parameters<typeof totalSavedByCurrency>[0]) =>
   totalSavedByCurrency(graves).reduce((sum, t) => sum + t.cents, 0);
@@ -51,10 +51,12 @@ describe('savings properties', () => {
     );
   });
 
-  it('P-M3b saved equals price for cancelled graves', () => {
+  it('P-M3b saved equals price for graves cancelled before the charge, zero otherwise', () => {
     fc.assert(
       fc.property(arbGrave, (g) => {
-        expect(savedCents({ ...g, status: 'cancelled' })).toBe(g.priceCents);
+        const before = new Date(Date.parse(g.chargeAt) - 1).toISOString();
+        expect(savedCents({ ...g, status: 'cancelled', cancelledAt: before })).toBe(g.priceCents);
+        expect(savedCents({ ...g, status: 'cancelled', cancelledAt: g.chargeAt })).toBe(0);
         expect(savedCents({ ...g, status: 'active' })).toBe(0);
         expect(savedCents({ ...g, status: 'kept' })).toBe(0);
       }),
@@ -83,13 +85,15 @@ describe('savings properties', () => {
     );
   });
 
-  it('P-M6 only cancelled graves count', () => {
+  it('P-M6 only graves cancelled before the charge count', () => {
     fc.assert(
       fc.property(arbGraves, arbGrave, (graves, g) => {
         const before = totalSavedByCurrency(graves);
         expect(totalSavedByCurrency([...graves, { ...g, status: 'active' }])).toEqual(before);
         expect(totalSavedByCurrency([...graves, { ...g, status: 'kept' }])).toEqual(before);
-        const after = byCurrency([...graves, { ...g, status: 'cancelled' }]);
+        expect(totalSavedByCurrency([...graves, { ...g, status: 'cancelled', cancelledAt: g.chargeAt }])).toEqual(before);
+        const early = new Date(Date.parse(g.chargeAt) - 60_000).toISOString();
+        const after = byCurrency([...graves, { ...g, status: 'cancelled', cancelledAt: early }]);
         const prev = byCurrency(graves);
         expect(after[g.currency]).toBe((prev[g.currency] ?? 0) + g.priceCents);
       }),
@@ -108,7 +112,7 @@ describe('savings properties', () => {
         expect(new Set(totals.map((t) => t.currency)).size).toBe(totals.length);
         for (const t of totals) {
           const expected = graves
-            .filter((g) => g.status === 'cancelled' && g.currency === t.currency)
+            .filter((g) => isDodged(g) && g.currency === t.currency)
             .reduce((s, g) => s + g.priceCents, 0);
           expect(t.cents).toBe(expected);
         }
@@ -118,8 +122,8 @@ describe('savings properties', () => {
       fc.property(arbCurrency, arbCurrency, arbPriceCents, arbPriceCents, (c1, c2, p1, p2) => {
         fc.pre(c1 !== c2);
         const t = totalSavedByCurrency([
-          graveWith({ status: 'cancelled', currency: c1, priceCents: p1 }),
-          graveWith({ status: 'cancelled', currency: c2, priceCents: p2 }),
+          dodgedWith({ currency: c1, priceCents: p1 }),
+          dodgedWith({ currency: c2, priceCents: p2 }),
         ]);
         expect(t).toHaveLength(2);
       }),
@@ -130,9 +134,10 @@ describe('savings properties', () => {
 describe('totals ordering', () => {
   it('sorts totals by currency code', () => {
     const t = totalSavedByCurrency([
-      graveWith({ status: 'cancelled', currency: 'USD', priceCents: 100 }),
-      graveWith({ status: 'cancelled', currency: 'EUR', priceCents: 200 }),
-      graveWith({ status: 'cancelled', currency: 'USD', priceCents: 50 }),
+      dodgedWith({ currency: 'USD', priceCents: 100 }),
+      dodgedWith({ currency: 'EUR', priceCents: 200 }),
+      dodgedWith({ currency: 'USD', priceCents: 50 }),
+      graveWith({ status: 'cancelled', cancelledAt: AFTER_CHARGE, currency: 'USD', priceCents: 7 }),
     ]);
     expect(t).toEqual([
       { currency: 'EUR', cents: 200 },
@@ -159,5 +164,25 @@ describe('formatMoney and epitaph', () => {
     expect(epitaph({ ...base, cadence: 'weekly' })).toBe('Here lies Necro Audiobooks. Saved you $14.95/wk.');
     expect(epitaph({ ...base, cadence: 'yearly' })).toBe('Here lies Necro Audiobooks. Saved you $14.95/yr.');
     expect(epitaph({ ...base, cadence: 'one-time' })).toBe('Here lies Necro Audiobooks. Saved you $14.95.');
+  });
+});
+
+describe('cancelled before or after the charge', () => {
+  it('counts a cancel before the charge as saved', () => {
+    expect(savedCents(graveWith({ status: 'cancelled', cancelledAt: BEFORE_CHARGE }))).toBe(1549);
+  });
+
+  it('never counts a cancel at or after the charge', () => {
+    expect(savedCents(graveWith({ status: 'cancelled', cancelledAt: '2026-10-31T09:00:00.000Z' }))).toBe(0);
+    expect(savedCents(graveWith({ status: 'cancelled', cancelledAt: AFTER_CHARGE }))).toBe(0);
+  });
+
+  it('never counts a cancel without a readable time', () => {
+    expect(savedCents(graveWith({ status: 'cancelled' }))).toBe(0);
+    expect(savedCents(graveWith({ status: 'cancelled', cancelledAt: 'nonsense' }))).toBe(0);
+  });
+
+  it('writes an honest epitaph for a late cancel', () => {
+    expect(stoppedEpitaph({ name: 'Hollowtv' })).toBe('Here lies Hollowtv. Cancelled after the charge, stops future renewals.');
   });
 });

@@ -4,6 +4,7 @@ import fc from 'fast-check';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { arbGraves, graveWith } from '../domain/arbitraries';
 import { getStage } from '../domain/stage';
+import { isDodged, totalSavedByCurrency } from '../domain/savings';
 import { validateTrial } from '../domain/trial';
 import type { ValidTrial } from '../domain/trial';
 import {
@@ -178,6 +179,25 @@ describe('actions', () => {
     expect([...stages].sort()).toEqual(['churning', 'cracked', 'overdue', 'sealed', 'zombie']);
     expect(graves.filter((g) => g.status === 'cancelled')).toHaveLength(1);
     expect(graves.filter((g) => g.status === 'kept')).toHaveLength(1);
+  });
+
+  it('seeds a demo tombstone that was really cancelled before its charge', () => {
+    const store = newStore();
+    store.getState().loadDemo(NOW);
+    const banshee = store.getState().graves.find((g) => g.id === 'demo-banshee-box')!;
+    expect(isDodged(banshee)).toBe(true);
+    expect(totalSavedByCurrency(store.getState().graves)).toEqual([{ currency: 'USD', cents: 1199 }]);
+  });
+
+  it('records a cancel after the charge as stopped, not saved, down to the millisecond', () => {
+    const store = newStore();
+    store.getState().addGrave({ ...TRIAL, chargeAt: new Date(NOW.getTime() + 200).toISOString() }, NOW);
+    const id = store.getState().graves[0]!.id;
+    store.getState().cancelGrave(id, new Date(NOW.getTime() + 400));
+    const g = store.getState().graves[0]!;
+    expect(g.status).toBe('cancelled');
+    expect(isDodged(g)).toBe(false);
+    expect(totalSavedByCurrency(store.getState().graves)).toEqual([]);
   });
 
   it('seeds the demo idempotently with stable ids', () => {

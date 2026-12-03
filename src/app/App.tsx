@@ -18,7 +18,7 @@ import {
 } from '../features/cemetery';
 import type { View } from '../features/cemetery';
 import { PixelButton, PixelPanel, pixelLinkClass } from '../design/pixel';
-import { formatMoney } from '../domain/savings';
+import { formatMoney, isDodged } from '../domain/savings';
 import { progressFor } from '../domain/xp';
 import { isMotionAllowed } from '../domain/motion';
 import { GraveForm, PasteBox, EMPTY_VALUES, prefillFromParse, valuesFromGrave } from '../features/editor';
@@ -28,6 +28,7 @@ import { Landing } from '../features/landing';
 import { ShareButton } from '../features/share';
 import { CountdownHero, ExorcismPanel } from '../features/haunting';
 import type { Grave, ValidTrial } from '../domain/trial';
+import { toLocalIso } from '../domain/trial';
 import { findDuplicate } from '../domain/dedupe';
 import { BACKUP_FILENAME, exportBackup } from '../state/backup';
 import type { ParseResult } from '../lib/parse';
@@ -88,7 +89,8 @@ export function App({ store = graveStore, clock = defaultClock }: AppProps) {
     storeView(next);
   }, []);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [celebration, setCelebration] = useState<string | null>(null);
+  /** `amount` is null when the trial was cancelled after its charge (renewals stopped, nothing saved). */
+  const [celebration, setCelebration] = useState<{ amount: string | null } | null>(null);
   const [duplicate, setDuplicate] = useState<{ trial: ValidTrial; existing: Grave } | null>(null);
 
   const { daylight, soundOn, calm } = s.settings;
@@ -114,16 +116,20 @@ export function App({ store = graveStore, clock = defaultClock }: AppProps) {
     setPrefillVersion((v) => v + 1);
   };
 
-  const celebrate = (id: string): void => {
+  const celebrate = (id: string, now: Date): void => {
     const grave = s.graves.find((g) => g.id === id);
-    if (grave) setCelebration(formatMoney(grave.priceCents, grave.currency));
+    if (!grave) return;
+    // The same rule as every saved total: only a cancel strictly before the charge dodged it.
+    const dodged = isDodged({ ...grave, status: 'cancelled', cancelledAt: toLocalIso(now, true) });
+    setCelebration({ amount: dodged ? formatMoney(grave.priceCents, grave.currency) : null });
     playSound('celebrate');
   };
 
   const status = (id: string, kind: 'cancel' | 'keep'): void => {
     if (kind === 'cancel') {
-      s.cancelGrave(id, clock());
-      celebrate(id);
+      const now = clock();
+      s.cancelGrave(id, now);
+      celebrate(id, now);
     } else s.keepGrave(id, clock());
     playSound(kind === 'cancel' ? 'thunder' : 'keep');
   };
@@ -204,10 +210,11 @@ export function App({ store = graveStore, clock = defaultClock }: AppProps) {
     announceDownload();
   };
   const confirmExorcism = (id: string): void => {
-    s.exorcise(id, clock());
+    const now = clock();
+    s.exorcise(id, now);
     setExorcisingId(null);
     playSound('cancel');
-    celebrate(id);
+    celebrate(id, now);
   };
 
   const toastMessage = lastDelete
@@ -408,10 +415,10 @@ export function App({ store = graveStore, clock = defaultClock }: AppProps) {
       </main>
 
       {exorcising && (
-        <ExorcismPanel grave={exorcising} onExorcised={confirmExorcism} onClose={() => setExorcisingId(null)} />
+        <ExorcismPanel grave={exorcising} now={now} onExorcised={confirmExorcism} onClose={() => setExorcisingId(null)} />
       )}
 
-      {celebration && <Celebration amount={celebration} motion={motionAllowed} onDone={clearCelebration} />}
+      {celebration && <Celebration amount={celebration.amount} motion={motionAllowed} onDone={clearCelebration} />}
 
       {/* One fixed spot for every feedback message: the download note and the undo toast. */}
       <div className={styles.feedback}>

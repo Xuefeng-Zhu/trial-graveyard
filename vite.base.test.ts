@@ -37,7 +37,8 @@ describe('asset paths', () => {
   files.push('index.html');
 
   it('never hardcodes the GitHub Pages base path', () => {
-    const offenders = files.filter((f) => readFileSync(f, 'utf8').includes('/trial-graveyard'));
+    // The base path, not the trial-graveyard.vercel.app host used by the absolute share-card URL.
+    const offenders = files.filter((f) => readFileSync(f, 'utf8').includes('/trial-graveyard/'));
     expect(offenders).toEqual([]);
   });
 });

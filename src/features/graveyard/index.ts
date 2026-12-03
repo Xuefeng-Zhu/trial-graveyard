@@ -1,2 +1,2 @@
-export { Mausoleum } from './Mausoleum';
+export { Mausoleum, StoppedNote } from './Mausoleum';
 export { useReducedMotion } from './useReducedMotion';

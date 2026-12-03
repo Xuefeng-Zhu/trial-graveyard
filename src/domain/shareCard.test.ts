@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
 import { buildShareSummary } from './shareCard';
-import { arbGraves, graveWith } from './arbitraries';
+import { AFTER_CHARGE, arbGraves, dodgedWith, graveWith } from './arbitraries';
 
 describe('buildShareSummary', () => {
-  it('summarises cancelled graves only', () => {
+  it('summarises graves cancelled before the charge only', () => {
     const summary = buildShareSummary([
-      graveWith({ status: 'cancelled', priceCents: 1000 }),
-      graveWith({ status: 'cancelled', priceCents: 500, currency: 'EUR' }),
+      dodgedWith({ priceCents: 1000 }),
+      dodgedWith({ priceCents: 500, currency: 'EUR' }),
+      graveWith({ status: 'cancelled', priceCents: 700, cancelledAt: AFTER_CHARGE }),
       graveWith({ status: 'active' }),
       graveWith({ status: 'kept' }),
     ]);
