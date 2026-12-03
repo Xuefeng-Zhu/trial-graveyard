@@ -281,7 +281,7 @@ export function App({ store = graveStore, clock = defaultClock }: AppProps) {
         <DaylightList
           graves={s.graves}
           now={now}
-          lead={<CountdownHero graves={s.graves} now={now} reducedMotion={!motionAllowed} onExorcise={setExorcisingId} />}
+          lead={<CountdownHero graves={s.graves} now={now} reducedMotion onExorcise={setExorcisingId} />}
           {...actions}
         />
       ) : (

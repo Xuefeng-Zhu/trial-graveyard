@@ -45,6 +45,7 @@ const day = (d: Date): string => d.toLocaleDateString('en-US', { dateStyle: 'med
 export function DetailsPanel({ grave, now, modal, autoFocus = true, onClose, ...actions }: DetailsPanelProps) {
   const ref = useRef<HTMLElement>(null);
   const seen = useRef({ id: grave.id, status: grave.status });
+  const layout = useRef(modal);
   const [confirming, setConfirming] = useState(false);
   const state = pixelStateFor(grave, now);
   const view = getViewState(grave, now);
@@ -57,9 +58,11 @@ export function DetailsPanel({ grave, now, modal, autoFocus = true, onClose, ...
   useEffect(() => {
     const changed = seen.current.id !== grave.id || seen.current.status !== grave.status;
     seen.current = { id: grave.id, status: grave.status };
-    if (autoFocus || changed) ref.current?.focus({ preventScroll: !modal });
+    const layoutChanged = layout.current !== modal;
+    layout.current = modal;
+    if (autoFocus || changed || layoutChanged) ref.current?.focus({ preventScroll: !modal });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [grave.id, grave.status, autoFocus]);
+  }, [grave.id, grave.status, autoFocus, modal]);
 
   const onKeyDown = (e: KeyboardEvent<HTMLElement>): void => {
     if (e.key === 'Escape') {

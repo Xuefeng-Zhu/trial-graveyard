@@ -698,6 +698,13 @@
   }
 }
 
+/* Beside the sidebar, four 128px stones need about 576px. Below ~1000px the scene is narrower, so use three columns. */
+@media (max-width: 1000px) and (min-width: 901px) {
+  .grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 900px) {
   .withDetails {
     grid-template-columns: minmax(0, 1fr);
