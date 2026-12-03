@@ -6,16 +6,22 @@ export const CELEBRATION_MS = 2200;
 const COINS = [10, 28, 46, 64, 82] as const;
 const SPARKS = [18, 34, 50, 70, 86] as const;
 
+export const STOPPED_CELEBRATION_TEXT = 'Cancelled after the charge. Future renewals stopped.';
+
 export interface CelebrationProps {
-  /** Formatted saved amount, for example "$14.95". */
-  amount: string;
+  /**
+   * Formatted saved amount, for example "$14.95", for a trial cancelled before its charge.
+   * Null when it was cancelled after the charge: no coins and no "saved" claim, only the renewals stopped.
+   */
+  amount: string | null;
   motion: boolean;
   onDone: () => void;
 }
 
 /**
  * Cancellation celebration: floating coins, green exorcism particles and a small saved-amount pop.
- * The amount is always announced politely; the coins and particles only draw when motion is allowed.
+ * The message is always announced politely; the coins and particles only draw when motion is allowed.
+ * A late cancellation (after the charge) gets the particles but no coins, because no money was dodged.
  */
 export function Celebration({ amount, motion, onDone }: CelebrationProps) {
   useEffect(() => {
@@ -27,7 +33,7 @@ export function Celebration({ amount, motion, onDone }: CelebrationProps) {
     <div className={styles.celebration} data-testid="celebration">
       {motion && (
         <div aria-hidden="true" data-testid="celebration-fx">
-          {COINS.map((left, i) => (
+          {amount !== null && COINS.map((left, i) => (
             <span key={left} className={styles.coin} style={{ left: `${left}%`, animationDelay: `${i * 0.15}s` }}>
               <Coin scale={3} />
             </span>
@@ -38,7 +44,7 @@ export function Celebration({ amount, motion, onDone }: CelebrationProps) {
         </div>
       )}
       <p role="status" className={`${styles.pop} ${motion ? styles.popAnimated : ''}`}>
-        {amount} saved
+        {amount !== null ? `${amount} saved` : STOPPED_CELEBRATION_TEXT}
       </p>
     </div>
   );

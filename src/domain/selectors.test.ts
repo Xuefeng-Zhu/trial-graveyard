@@ -40,9 +40,23 @@ describe('selectors', () => {
     expect(atRiskByCurrency([], NOW)).toEqual([]);
   });
 
-  it('summarize counts cancelled and overdue', () => {
-    const s = summarize([at(-1), at(1, { status: 'cancelled', priceCents: 300 })], NOW);
-    expect(s).toEqual({ cancelledCount: 1, saved: [{ currency: 'USD', cents: 300 }], overdueCount: 1 });
+  it('summarize counts cancelled and overdue, and keeps late cancels apart from saved', () => {
+    const early = new Date(NOW.getTime() - H).toISOString();
+    const s = summarize(
+      [
+        at(-1),
+        at(1, { status: 'cancelled', priceCents: 300, cancelledAt: early }),
+        at(-2, { status: 'cancelled', priceCents: 799, cancelledAt: NOW.toISOString() }),
+      ],
+      NOW,
+    );
+    expect(s).toEqual({
+      cancelledCount: 1,
+      saved: [{ currency: 'USD', cents: 300 }],
+      stoppedCount: 1,
+      stopped: [{ currency: 'USD', cents: 799 }],
+      overdueCount: 1,
+    });
   });
 });
 

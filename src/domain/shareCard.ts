@@ -1,4 +1,4 @@
-import { totalSavedByCurrency } from './savings';
+import { isDodged, totalSavedByCurrency } from './savings';
 import type { CurrencyTotal } from './savings';
 import type { Grave } from './trial';
 
@@ -7,10 +7,12 @@ export interface ShareSummary {
   slain: number;
 }
 
-/** Totals and slain count from cancelled graves only. Carries no names or URLs. */
-export function buildShareSummary(graves: ReadonlyArray<Pick<Grave, 'status' | 'priceCents' | 'currency'>>): ShareSummary {
+/** Totals and slain count from graves cancelled before their charge only. Carries no names or URLs. */
+export function buildShareSummary(
+  graves: ReadonlyArray<Pick<Grave, 'status' | 'priceCents' | 'currency' | 'chargeAt' | 'cancelledAt'>>,
+): ShareSummary {
   return {
     totals: totalSavedByCurrency(graves),
-    slain: graves.filter((g) => g.status === 'cancelled').length,
+    slain: graves.filter(isDodged).length,
   };
 }

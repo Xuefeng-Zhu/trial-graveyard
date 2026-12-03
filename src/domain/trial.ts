@@ -65,11 +65,15 @@ function localOffset(date: Date): string {
   return `${sign}${pad(Math.floor(abs / 60))}:${pad(abs % 60)}`;
 }
 
-/** Formats a Date as ISO 8601 in the local timezone, e.g. 2026-10-31T09:00:00-07:00. */
-export function toLocalIso(date: Date): string {
+/**
+ * Formats a Date as ISO 8601 in the local timezone, e.g. 2026-10-31T09:00:00-07:00.
+ * With `withMs`, keeps the milliseconds (2026-10-31T09:00:00.250-07:00) so an instant is never rounded down.
+ */
+export function toLocalIso(date: Date, withMs = false): string {
   return (
     `${pad(date.getFullYear(), 4)}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}` +
     `T${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}` +
+    (withMs ? `.${pad(date.getMilliseconds(), 3)}` : '') +
     localOffset(date)
   );
 }

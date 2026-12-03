@@ -23,11 +23,47 @@ export function reminderTimes(chargeAt: Date): Reminders {
   return { early: subHours(chargeAt, EARLY_HOURS), morning };
 }
 
+/** Shown next to "Add to calendar": what the download is and when it rings. */
+export const CALENDAR_HINT_TEXT =
+  'Both download a calendar file (.ics) with alarms before the charge. The haunting file rings 2 days before and the morning of.';
+
+export type ReminderKind = '48h' | 'morning';
+
+export interface ReminderAhead {
+  kind: ReminderKind;
+  /** Short label for the sidebar, e.g. "2 days before". */
+  label: string;
+  at: Date;
+}
+
+const REMINDER_LABELS: Record<ReminderKind, string> = { '48h': '2 days before', morning: 'morning of' };
+
+/**
+ * The haunting alarms still ahead of `now`, in time order. These are exactly the alarms the
+ * haunting calendar file contains when it is downloaded at `now` (reminders not after `now` are dropped).
+ */
+export function remindersAhead(chargeAt: Date, now: Date): ReminderAhead[] {
+  if (Number.isNaN(chargeAt.getTime())) return [];
+  const { early, morning } = reminderTimes(chargeAt);
+  const all: ReminderAhead[] = [
+    { kind: '48h', label: REMINDER_LABELS['48h'], at: early },
+    { kind: 'morning', label: REMINDER_LABELS.morning, at: morning },
+  ];
+  return all.filter((r) => r.at.getTime() > now.getTime());
+}
+
+/** "Alarms: 2 days before, morning of", or a nudge when every alarm has already passed. */
+export function alarmsText(ahead: readonly ReminderAhead[]): string {
+  return ahead.length > 0
+    ? `Alarms: ${ahead.map((r) => r.label).join(', ')}`
+    : 'No alarms left before this charge. Cancel now instead.';
+}
+
 function utcStamp(date: Date): string {
   return date.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
 }
 
-function eventLines(grave: Grave, kind: '48h' | 'morning', at: Date, stamp: string): string[] {
+function eventLines(grave: Grave, kind: ReminderKind, at: Date, stamp: string): string[] {
   const price = formatMoney(grave.priceCents, grave.currency);
   const summary =
     kind === '48h'
@@ -60,15 +96,7 @@ function eventLines(grave: Grave, kind: '48h' | 'morning', at: Date, stamp: stri
 export function buildHauntingIcs(graves: readonly Grave[], now: Date): string {
   const stamp = utcStamp(now);
   const events = graves
-    .map((g) => ({ g, charge: parseISO(g.chargeAt) }))
-    .filter(({ charge }) => !Number.isNaN(charge.getTime()))
-    .flatMap(({ g, charge }) => {
-      const { early, morning } = reminderTimes(charge);
-      return [
-        ...(early.getTime() > now.getTime() ? eventLines(g, '48h', early, stamp) : []),
-        ...(morning.getTime() > now.getTime() ? eventLines(g, 'morning', morning, stamp) : []),
-      ];
-    });
+    .flatMap((g) => remindersAhead(parseISO(g.chargeAt), now).flatMap((r) => eventLines(g, r.kind, r.at, stamp)));
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',

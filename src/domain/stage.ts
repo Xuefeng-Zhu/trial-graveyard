@@ -1,4 +1,4 @@
-import { savedCents, monthlyCents, epitaph } from './savings';
+import { savedCents, monthlyCents, epitaph, isDodged, stoppedEpitaph } from './savings';
 import type { Grave } from './trial';
 
 export type Stage = 'sealed' | 'cracked' | 'churning' | 'zombie' | 'overdue';
@@ -27,7 +27,7 @@ export const STAGE_SEVERITY: Record<Stage, number> = {
 
 export type ViewState =
   | { kind: 'grave'; stage: Stage; remainingMs: number }
-  | { kind: 'tombstone'; epitaph: string; savedCents: number }
+  | { kind: 'tombstone'; epitaph: string; savedCents: number; /** Cancelled before the charge. False means it only stopped renewals. */ dodged: boolean }
   | { kind: 'ghost'; monthlyCents: number };
 
 /** Remaining time `R = chargeAt - now` in milliseconds. */
@@ -50,7 +50,10 @@ export function getStage(grave: Pick<Grave, 'chargeAt'>, now: Date): Stage {
 export function getViewState(grave: Grave, now: Date): ViewState {
   switch (grave.status) {
     case 'cancelled':
-      return { kind: 'tombstone', epitaph: epitaph(grave), savedCents: savedCents(grave) };
+    {
+      const dodged = isDodged(grave);
+      return { kind: 'tombstone', epitaph: dodged ? epitaph(grave) : stoppedEpitaph(grave), savedCents: savedCents(grave), dodged };
+    }
     case 'kept':
       return { kind: 'ghost', monthlyCents: monthlyCents(grave.priceCents, grave.cadence) };
     case 'active': {

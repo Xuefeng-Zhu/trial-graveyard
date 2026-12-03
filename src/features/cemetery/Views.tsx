@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { dailyQuest, DECORATIONS, GRAVESTONE_STYLES, XP_VALUES } from '../../domain/xp';
 import type { Progress, XpEntry } from '../../domain/xp';
+import { CALENDAR_HINT_TEXT } from '../../domain/haunting';
 import { toLocalIso } from '../../domain/trial';
 import type { Grave } from '../../domain/trial';
 import {
@@ -186,6 +187,7 @@ export function SavingsView({ graves, now, motion, onExport, onHaunt, share }: S
             </>
           )}
         </div>
+        {active.length > 0 && <p className={styles.hint}>{CALENDAR_HINT_TEXT}</p>}
         <div className={styles.viewArt} aria-hidden="true" data-sprite-outline>
           <Coin scale={4} />
           <Coin scale={4} />

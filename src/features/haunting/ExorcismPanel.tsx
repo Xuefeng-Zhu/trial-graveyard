@@ -2,11 +2,14 @@ import { useEffect, useRef } from 'react';
 import type { KeyboardEvent } from 'react';
 import { getCancelGuide } from '../../domain/cancelGuides';
 import { formatMoney } from '../../domain/savings';
+import { remainingMs } from '../../domain/stage';
 import type { Grave } from '../../domain/trial';
 import styles from './haunting.module.css';
 
 export interface ExorcismPanelProps {
   grave: Grave;
+  /** Decides the copy: before the charge it can still be dodged, after it only future renewals can be stopped. */
+  now: Date;
   onExorcised: (id: string) => void;
   onClose: () => void;
 }
@@ -14,7 +17,7 @@ export interface ExorcismPanelProps {
 const FOCUSABLE = 'a[href], button:not([disabled])';
 
 /** A modal dialog with the cancel link and steps. Confirming buries the trial. */
-export function ExorcismPanel({ grave, onExorcised, onClose }: ExorcismPanelProps) {
+export function ExorcismPanel({ grave, now, onExorcised, onClose }: ExorcismPanelProps) {
   const guide = getCancelGuide(grave.name, grave.cancelUrl);
   const ref = useRef<HTMLDivElement>(null);
   const confirmed = useRef(false);
@@ -60,9 +63,16 @@ export function ExorcismPanel({ grave, onExorcised, onClose }: ExorcismPanelProp
         onKeyDown={onKeyDown}
       >
         <h2 id="exorcism-heading">Exorcise {grave.name}</h2>
-        <p>
-          Banish it before it charges {formatMoney(grave.priceCents, grave.currency)}. Follow the ritual, then confirm.
-        </p>
+        {remainingMs(grave, now) > 0 ? (
+          <p>
+            Banish it before it charges {formatMoney(grave.priceCents, grave.currency)}. Follow the ritual, then confirm.
+          </p>
+        ) : (
+          <p>
+            Its charge date has passed, so the first {formatMoney(grave.priceCents, grave.currency)} has probably
+            been taken. Exorcising it now stops future renewals, but it will not count as money saved.
+          </p>
+        )}
         {guide.cancelUrl && (
           <p>
             <a href={guide.cancelUrl} target="_blank" rel="noopener noreferrer" className={styles.button}>

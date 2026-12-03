@@ -81,7 +81,7 @@ describe('countdown text color', () => {
 });
 
 describe('StatsPanel', () => {
-  it('shows four labelled stats', () => {
+  it('shows the labelled stats', () => {
     const graves = [
       grave('Saved', 5 * DAY, { status: 'cancelled', cancelledAt: NOW.toISOString() }),
       grave('Escaped', -DAY),
@@ -89,9 +89,10 @@ describe('StatsPanel', () => {
     render(<StatsPanel graves={graves} now={NOW} />);
     const stats = screen.getByRole('region', { name: 'Trial hacker stats' });
     for (const label of [
-      'Trials survived (cancelled)',
+      'Trials survived (cancelled before the charge)',
       'Dollars dodged',
       'Average days used before cancelling',
+      'Renewals stopped (cancelled after the charge)',
       'Overdue trials',
     ]) {
       expect(within(stats).getByText(label)).toBeInTheDocument();
@@ -112,7 +113,7 @@ describe('ExorcismPanel', () => {
     const onClose = vi.fn();
     const onExorcised = vi.fn();
     const g = grave('Phantomflix', DAY);
-    render(<ExorcismPanel grave={g} onExorcised={onExorcised} onClose={onClose} />);
+    render(<ExorcismPanel grave={g} now={NOW} onExorcised={onExorcised} onClose={onClose} />);
     const dialog = screen.getByRole('dialog', { name: 'Exorcise Phantomflix' });
     expect(dialog).toHaveFocus();
     const link = within(dialog).getByRole('link', { name: /Open the cancel page/ });
@@ -126,8 +127,14 @@ describe('ExorcismPanel', () => {
     expect(onExorcised).toHaveBeenCalledWith(g.id);
   });
 
+  it('says honestly that exorcising an overdue trial only stops renewals', () => {
+    render(<ExorcismPanel grave={grave('Hollowtv', -HOUR)} now={NOW} onExorcised={vi.fn()} onClose={vi.fn()} />);
+    expect(screen.getByRole('dialog')).toHaveTextContent(/stops future renewals, but it will not count as money saved/);
+    expect(screen.getByRole('dialog')).not.toHaveTextContent(/Banish it before it charges/);
+  });
+
   it('uses the generic guide and a search link for unknown services', () => {
-    render(<ExorcismPanel grave={grave('Mystery', DAY)} onExorcised={vi.fn()} onClose={vi.fn()} />);
+    render(<ExorcismPanel grave={grave('Mystery', DAY)} now={NOW} onExorcised={vi.fn()} onClose={vi.fn()} />);
     expect(screen.getByRole('link', { name: /Search the web for how to cancel Mystery/ })).toHaveAttribute(
       'href',
       expect.stringContaining('google.com/search'),
@@ -137,7 +144,7 @@ describe('ExorcismPanel', () => {
   });
 
   it('keeps Tab focus inside the dialog', () => {
-    render(<ExorcismPanel grave={grave('Mystery', DAY)} onExorcised={vi.fn()} onClose={vi.fn()} />);
+    render(<ExorcismPanel grave={grave('Mystery', DAY)} now={NOW} onExorcised={vi.fn()} onClose={vi.fn()} />);
     const dialog = screen.getByRole('dialog');
     const close = screen.getByRole('button', { name: 'Close' });
     close.focus();
@@ -149,7 +156,7 @@ describe('ExorcismPanel', () => {
   });
 
   it('has no axe violations', async () => {
-    const { container } = render(<ExorcismPanel grave={grave('Phantomflix', DAY)} onExorcised={vi.fn()} onClose={vi.fn()} />);
+    const { container } = render(<ExorcismPanel grave={grave('Phantomflix', DAY)} now={NOW} onExorcised={vi.fn()} onClose={vi.fn()} />);
     expect((await axe(container)).violations).toEqual([]);
   });
 });
@@ -159,13 +166,13 @@ describe('ExorcismPanel focus', () => {
     const opener = document.createElement('button');
     document.body.append(opener);
     opener.focus();
-    const closed = render(<ExorcismPanel grave={grave('Mystery', DAY)} onExorcised={vi.fn()} onClose={vi.fn()} />);
+    const closed = render(<ExorcismPanel grave={grave('Mystery', DAY)} now={NOW} onExorcised={vi.fn()} onClose={vi.fn()} />);
     closed.unmount();
     expect(opener).toHaveFocus();
 
     const other = document.createElement('button');
     document.body.append(other);
-    const confirmedView = render(<ExorcismPanel grave={grave('Mystery', DAY)} onExorcised={vi.fn()} onClose={vi.fn()} />);
+    const confirmedView = render(<ExorcismPanel grave={grave('Mystery', DAY)} now={NOW} onExorcised={vi.fn()} onClose={vi.fn()} />);
     other.focus();
     fireEvent.click(screen.getByRole('button', { name: "It's exorcised" }));
     confirmedView.unmount();
@@ -230,7 +237,7 @@ describe.each([
     await waitFor(() => expect(store.getState().graves[0]?.status).toBe('cancelled'));
     goTo('Savings');
     expect(screen.getByTestId('mausoleum-total')).toHaveTextContent('Souls saved: $15.49');
-    expect(within(screen.getByRole('region', { name: 'Trial hacker stats' })).getByText('Trials survived (cancelled)').nextSibling).toHaveTextContent('1');
+    expect(within(screen.getByRole('region', { name: 'Trial hacker stats' })).getByText('Trials survived (cancelled before the charge)').nextSibling).toHaveTextContent('1');
   });
 });
 

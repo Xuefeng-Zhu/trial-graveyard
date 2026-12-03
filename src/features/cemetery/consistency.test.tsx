@@ -23,7 +23,9 @@ describe('BottomHud next charge', () => {
     const graves = [
       at(-4, { id: 'a', name: 'Hollowtv' }),
       at(3, { id: 'b', name: 'Wraithwave Premium' }),
-      at(-90, { id: 'c', name: 'Banshee Box', status: 'cancelled', priceCents: 1199 }),
+      at(-90, { id: 'c', name: 'Banshee Box', status: 'cancelled', priceCents: 1199, cancelledAt: new Date(NOW.getTime() - 120 * H).toISOString() }),
+      // Cancelled after its charge: renewals stopped, so it adds nothing to the saved coins.
+      at(-48, { id: 'd', name: 'Grim Gym', status: 'cancelled', priceCents: 2500, cancelledAt: NOW.toISOString() }),
     ];
     render(<SceneTotals graves={graves} now={NOW} />);
     expect(screen.getByTestId('at-risk')).toHaveTextContent('At risk this week $15.49');

@@ -1,5 +1,5 @@
 import { formatMoney } from '../../domain/savings';
-import { deriveStats, formatAvgDays } from '../../domain/stats';
+import { deriveStats, formatAvgDays, formatStopped } from '../../domain/stats';
 import type { Grave } from '../../domain/trial';
 import styles from './haunting.module.css';
 
@@ -7,6 +7,9 @@ export interface StatsPanelProps {
   graves: readonly Grave[];
   now: Date;
 }
+
+export const SURVIVED_LABEL = 'Trials survived (cancelled before the charge)';
+export const STOPPED_LABEL = 'Renewals stopped (cancelled after the charge)';
 
 /** The trial-hacker stats, all derived from the graves. */
 export function StatsPanel({ graves, now }: StatsPanelProps) {
@@ -17,9 +20,11 @@ export function StatsPanel({ graves, now }: StatsPanelProps) {
       : stats.dodged.map((t) => formatMoney(t.cents, t.currency)).join(', ');
   const avg = formatAvgDays(stats.avgDaysUsed);
   const items: Array<[string, string]> = [
-    ['Trials survived (cancelled)', String(stats.survived)],
+    [SURVIVED_LABEL, String(stats.survived)],
     ['Dollars dodged', dodged],
     ['Average days used before cancelling', avg],
+    // Late cancellations are shown honestly and separately: they stop renewals but dodged nothing.
+    [STOPPED_LABEL, formatStopped(stats.stoppedCount, stats.stopped)],
     ['Overdue trials', String(stats.overdue)],
   ];
   return (

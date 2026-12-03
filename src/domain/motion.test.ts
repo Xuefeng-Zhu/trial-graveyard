@@ -33,7 +33,7 @@ describe('motionFor examples', () => {
   });
   it('shows a ghost for kept and nothing for cancelled', () => {
     expect(motionFor({ kind: 'ghost', monthlyCents: 100 })).toMatchObject({ level: 'ghost', ghost: true });
-    expect(motionFor({ kind: 'tombstone', epitaph: 'x', savedCents: 1 })).toMatchObject({
+    expect(motionFor({ kind: 'tombstone', epitaph: 'x', savedCents: 1, dodged: true })).toMatchObject({
       level: 'calm',
       ghost: false,
     });
@@ -51,7 +51,7 @@ describe('motionFor properties', () => {
   it('P-M2 kept is ghost and cancelled is calm', () => {
     fc.assert(fc.property(fc.nat(), fc.string(), (cents, text) => {
       expect(motionFor({ kind: 'ghost', monthlyCents: cents }).level).toBe('ghost');
-      expect(motionFor({ kind: 'tombstone', epitaph: text, savedCents: cents }).level).toBe('calm');
+      expect(motionFor({ kind: 'tombstone', epitaph: text, savedCents: cents, dodged: true }).level).toBe('calm');
     }));
   });
   it('P-M3 less time never means a calmer grave', () => {

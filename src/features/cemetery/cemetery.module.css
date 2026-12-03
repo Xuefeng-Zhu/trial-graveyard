@@ -610,6 +610,11 @@
   color: var(--color-text-muted);
 }
 
+.reminders p {
+  margin: 0 0 var(--space-1);
+  font-size: 0.85rem;
+}
+
 .sectionTitle {
   margin: 0 0 var(--space-1);
   font-size: 0.6rem;

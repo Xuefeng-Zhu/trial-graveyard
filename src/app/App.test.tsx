@@ -303,10 +303,43 @@ describe('pixel graveyard scene', () => {
     addTrial('Phantomflix', '2026-10-02', '15.49');
     fireEvent.click(stone(/Phantomflix/));
     fireEvent.click(screen.getByRole('button', { name: /I cancelled/ }));
-    expect(screen.getByText('Here lies Phantomflix · $15.49/mo · slain Oct 2026')).toBeInTheDocument();
+    expect(screen.getByText('Here lies Phantomflix · $15.49/mo saved · slain Oct 2026')).toBeInTheDocument();
     expect(screen.getByTestId('saved-counter')).toHaveTextContent('$15.49 saved');
+    expect(screen.getByTestId('celebration')).toHaveTextContent('$15.49 saved');
     goTo('Savings');
     expect(screen.getByTestId('mausoleum-total')).toHaveTextContent('Souls saved: $15.49');
+  });
+
+  it('cancelling an overdue trial stops renewals but never counts as saved', async () => {
+    const store = setup(false);
+    await settle(store);
+    addTrial('Hollowtv', '2026-09-28', '7.99');
+    fireEvent.click(stone(/Hollowtv/));
+    fireEvent.click(screen.getByRole('button', { name: /I cancelled/ }));
+    expect(screen.getByText('Here lies Hollowtv · renewals stopped after the charge · slain Oct 2026')).toBeInTheDocument();
+    expect(screen.getByTestId('saved-counter')).toHaveTextContent('$0.00 saved');
+    expect(screen.getByTestId('celebration')).toHaveTextContent('Cancelled after the charge. Future renewals stopped.');
+    expect(screen.getByTestId('celebration')).not.toHaveTextContent('saved');
+    expect(within(screen.getByRole('list', { name: 'Gravestones' })).getByText('Renewals stopped')).toBeInTheDocument();
+    goTo('Savings');
+    expect(screen.getByTestId('mausoleum-total')).toHaveTextContent('Souls saved: $0.00');
+    expect(screen.getByTestId('stopped-renewals')).toHaveTextContent('Renewals stopped after the charge: 1 trial, $7.99/mo');
+    const stats = screen.getByRole('region', { name: 'Trial hacker stats' });
+    expect(within(stats).getByText('Dollars dodged').nextSibling).toHaveTextContent('$0.00');
+    expect(within(stats).getByText(/Renewals stopped/).nextSibling).toHaveTextContent('1 trial, $7.99/mo');
+    expect(screen.queryByRole('button', { name: 'Share my graveyard' })).not.toBeInTheDocument();
+  });
+
+  it('shows which alarms are still ahead and what the calendar file does', async () => {
+    const store = setup(false);
+    await settle(store);
+    // 2026-10-02 09:00 local is 21 hours after NOW: the 2-day alarm has passed, the morning one has not.
+    addTrial('Phantomflix', '2026-10-02', '15.49');
+    fireEvent.click(stone(/Phantomflix/));
+    expect(screen.getByTestId('alarms-ahead')).toHaveTextContent('Alarms: morning of');
+    expect(screen.getByRole('button', { name: /^Add to calendar/ })).toHaveAccessibleDescription(
+      /downloads? a calendar file \(\.ics\) with alarms before the charge/i,
+    );
   });
 
   it('renders every visual state with text labels', async () => {

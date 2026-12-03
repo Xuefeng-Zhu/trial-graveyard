@@ -96,7 +96,8 @@ function withStatus(g: Grave, status: Mutable): Grave {
 
 const demoId = (name: string): string => `demo-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`;
 
-const demoTrials = (now: Date): Array<[ValidTrial, 'active' | 'cancelled' | 'kept']> => {
+/** [trial, status, for cancelled graves: when it was cancelled, relative to now]. */
+const demoTrials = (now: Date): Array<[ValidTrial, 'active' | 'cancelled' | 'kept', number?]> => {
   const at = (offsetMs: number): string => toLocalIso(new Date(now.getTime() + offsetMs));
   const t = (
     name: string,
@@ -119,7 +120,8 @@ const demoTrials = (now: Date): Array<[ValidTrial, 'active' | 'cancelled' | 'kep
     [t('Moonnotes Plus', 20 * HOUR, 9600, 'yearly', 'https://www.moonnotes.example/billing'), 'active'],
     [t('Wraithwave Premium', 3 * HOUR, 1199, 'monthly', 'https://www.wraithwave.example/account/subscription/'), 'active'],
     [t('Hollowtv', -2 * HOUR, 799, 'monthly'), 'active'],
-    [t('Banshee Box', -3 * DAY, 1199, 'monthly'), 'cancelled'],
+    // Cancelled two days before its charge date, so it is a real "$11.99 saved" tombstone.
+    [t('Banshee Box', -3 * DAY, 1199, 'monthly'), 'cancelled', -5 * DAY],
     [t('Grimoire+', 10 * DAY, 6999, 'yearly'), 'kept'],
   ];
 };
@@ -204,7 +206,8 @@ export function createGraveStore(options: StoreOptions = {}): GraveStore {
             lastDelete: null,
           })),
         cancelGrave: (id, now) => {
-          if (changeStatus(id, now, { status: 'cancelled', cancelledAt: toLocalIso(now) })) earn('cancel', id, now);
+          // Milliseconds are kept so a cancel a moment after the charge never rounds down to "before" it.
+          if (changeStatus(id, now, { status: 'cancelled', cancelledAt: toLocalIso(now, true) })) earn('cancel', id, now);
         },
         reviewGrave: (id, now) => {
           if (created.getState().graves.some((g) => g.id === id)) earn('review', id, now);
@@ -244,9 +247,14 @@ export function createGraveStore(options: StoreOptions = {}): GraveStore {
         toggleCalm: () => set((s) => ({ settings: { ...s.settings, calm: !s.settings.calm } })),
         dismissNotice: () => set({ notice: null }),
         loadDemo: (now) => {
-          const added = demoTrials(now).map(([trial, status]) => {
+          const added = demoTrials(now).map(([trial, status, cancelOffsetMs = 0]) => {
             const grave = createGrave(trial, demoId(trial.name), now);
-            if (status === 'cancelled') return { ...grave, status, cancelledAt: toLocalIso(now) };
+            if (status === 'cancelled') {
+              const cancelledMs = now.getTime() + cancelOffsetMs;
+              // It was a 7-day trial, so "average days used" reads sensibly too.
+              const createdAt = toLocalIso(new Date(cancelledMs - 7 * DAY));
+              return { ...grave, status, createdAt, cancelledAt: toLocalIso(new Date(cancelledMs)) };
+            }
             if (status === 'kept') return { ...grave, status, keptAt: toLocalIso(now) };
             return grave;
           });

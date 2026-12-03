@@ -46,14 +46,14 @@ User story: As a user, I want to add a trial in under 10 seconds so that I actua
 ### R3. Grave actions
 1. EVERY active grave SHALL show a "Cancel now" link that opens the cancel URL in a new tab with `rel="noopener noreferrer"`.
 2. IF a grave has no cancel URL, THEN THE "Cancel now" control SHALL be disabled and explain why in text.
-3. WHEN the user chooses "I cancelled", THE system SHALL set status to `cancelled`, record `cancelledAt`, and show a tombstone with the epitaph "Here lies {name}. Saved you {price}/{cadence}."
+3. WHEN the user chooses "I cancelled", THE system SHALL set status to `cancelled`, record `cancelledAt`, and show a tombstone with the epitaph "Here lies {name}. Saved you {price}/{cadence}." (Amended by `honest-savings` S3: a grave cancelled at or after its charge reads "Cancelled after the charge, stops future renewals" instead.)
 4. WHEN the user chooses "Keep it", THE system SHALL set status to `kept` and show a ghost with its monthly cost.
 5. THE user SHALL be able to undo the last status change for at least 10 seconds.
 
 ### R4. Savings math
 1. THE monthly-equivalent of a price SHALL be: weekly `price * 52 / 12`, monthly `price`, yearly `price / 12`, one-time `0`.
-2. THE saved amount of a cancelled grave SHALL be the one charge avoided, equal to its price in cents, regardless of cadence. (Future recurring charges are not projected, to avoid overstating savings.)
-3. THE Mausoleum total SHALL be the sum of saved amounts of all cancelled graves, computed in integer cents and formatted only at display time.
+2. THE saved amount of a cancelled grave SHALL be the one charge avoided, equal to its price in cents, regardless of cadence, and only WHEN it was cancelled before its charge instant (`honest-savings` S1). Otherwise it SHALL be 0. (Future recurring charges are not projected, to avoid overstating savings.)
+3. THE Mausoleum total SHALL be the sum of saved amounts of all cancelled graves (so only those cancelled before the charge), computed in integer cents and formatted only at display time.
 4. THE kept ghost SHALL show its monthly-equivalent cost.
 5. IF there are no cancelled graves, THEN THE Mausoleum SHALL show 0.00 and a friendly empty-state message.
 6. Money SHALL be stored as integer minor units (cents) with a currency code (default `USD`).
@@ -132,10 +132,10 @@ Domain code takes `now` as a parameter. Generators use integer millisecond offse
 - **P-M1 Integer cents**: all outputs are integers.
 - **P-M2 Non-negative**: for any non-negative price, monthly-equivalent and totals are >= 0.
 - **P-M3 Cadence consistency**: `abs(monthly(yearly p) * 12 - p) <= 6` cents and `abs(monthly(weekly p) * 12 - p * 52) <= 6` cents (rounding happens once, to the nearest cent; the bound allows for it times 12), and `monthly(monthly p) = p`.
-- **P-M3b Saved equals price**: `saved(g) = g.priceCents` for any cancelled grave.
+- **P-M3b Saved equals price**: `saved(g) = g.priceCents` for any grave cancelled before its charge, and `0` for one cancelled at or after it (see `honest-savings` P-S1).
 - **P-M4 Additive**: `total(A ++ B) = total(A) + total(B)` for any two lists of graves.
 - **P-M5 Order independent**: any permutation of the list gives the same total.
-- **P-M6 Only cancelled count**: adding an active or kept grave never changes the total; changing a grave to cancelled increases the total by exactly its saved amount.
+- **P-M6 Only cancelled count**: adding an active or kept grave never changes the total; changing a grave to cancelled before its charge increases the total by exactly its price; cancelling at or after the charge leaves it unchanged.
 - **P-M7 Empty is zero**: `total([]) = 0`.
 - **P-M8 Currency safety**: totals are computed per currency and never add cents of different currencies together.
 

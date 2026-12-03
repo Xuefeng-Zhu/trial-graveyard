@@ -1,5 +1,5 @@
 import { countdown, getViewState, remainingMs, stageLabel } from '../../domain/stage';
-import { formatMoney, monthlyCents } from '../../domain/savings';
+import { formatMoney, isDodged, monthlyCents, STOPPED_TEXT } from '../../domain/savings';
 import type { Grave } from '../../domain/trial';
 import { pixelStateFor } from '../../domain/pixelState';
 
@@ -7,9 +7,12 @@ export const CADENCE_SUFFIX = { 'one-time': '', weekly: '/wk', monthly: '/mo', y
 
 export const priceText = (g: Grave): string => `${formatMoney(g.priceCents, g.currency)}${CADENCE_SUFFIX[g.cadence]}`;
 
-/** Price line on the name plate: the charge for active trials, "$X saved" for cancelled, the monthly cost for kept. */
+/**
+ * Price line on the name plate: the charge for active trials, "$X saved" for trials cancelled before the charge,
+ * "Renewals stopped" for those cancelled after it, the monthly cost for kept.
+ */
 export function plateText(g: Grave): string {
-  if (g.status === 'cancelled') return `${formatMoney(g.priceCents, g.currency)} saved`;
+  if (g.status === 'cancelled') return isDodged(g) ? `${formatMoney(g.priceCents, g.currency)} saved` : 'Renewals stopped';
   if (g.status === 'kept') return `${formatMoney(monthlyCents(g.priceCents, g.cadence), g.currency)}/mo`;
   return priceText(g);
 }
@@ -26,7 +29,9 @@ export function statusText(grave: Grave, now: Date): string {
 export function longStatus(grave: Grave, now: Date): string {
   const view = getViewState(grave, now);
   if (view.kind === 'grave') return stageLabel(view.stage, view.remainingMs);
-  if (view.kind === 'tombstone') return `Cancelled, saved ${formatMoney(view.savedCents, grave.currency)}`;
+  if (view.kind === 'tombstone') {
+    return view.dodged ? `Cancelled, saved ${formatMoney(view.savedCents, grave.currency)}` : STOPPED_TEXT;
+  }
   return `Kept, haunting you for ${formatMoney(view.monthlyCents, grave.currency)}/mo`;
 }
 

@@ -2,7 +2,7 @@ import { act, cleanup, render, renderHook, screen } from '@testing-library/react
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createGraveStore } from '../../state/store';
 import { Atmosphere } from './Atmosphere';
-import { CELEBRATION_MS, Celebration } from './Celebration';
+import { CELEBRATION_MS, Celebration, STOPPED_CELEBRATION_TEXT } from './Celebration';
 import { useMotionAllowed } from './useMotionAllowed';
 
 afterEach(() => {
@@ -35,6 +35,13 @@ describe('Atmosphere', () => {
 });
 
 describe('Celebration', () => {
+  it('floats no coins and claims no savings for a cancel after the charge', () => {
+    render(<Celebration amount={null} motion onDone={() => {}} />);
+    expect(screen.getByRole('status')).toHaveTextContent(STOPPED_CELEBRATION_TEXT);
+    expect(screen.getByRole('status')).not.toHaveTextContent('saved');
+    expect(screen.getByTestId('celebration-fx').querySelector('svg')).toBeNull();
+  });
+
   it('floats coins and particles and announces the saved amount', () => {
     render(<Celebration amount="$14.95" motion onDone={() => {}} />);
     expect(screen.getByTestId('celebration-fx')).toHaveAttribute('aria-hidden', 'true');

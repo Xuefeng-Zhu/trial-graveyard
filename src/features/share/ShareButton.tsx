@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { isDodged } from '../../domain/savings';
 import { buildShareSummary } from '../../domain/shareCard';
 import type { Grave } from '../../domain/trial';
 import { CanvasUnavailableError, SHARE_HASHTAG, drawShareCard } from './drawShareCard';
@@ -9,7 +10,7 @@ export const SHARE_DOWNLOADED_TEXT = 'Graveyard card downloaded';
 export const SHARE_FAILED_TEXT = 'The spirits could not draw the card. Try again.';
 
 export interface ShareButtonProps {
-  graves: readonly Pick<Grave, 'status' | 'priceCents' | 'currency'>[];
+  graves: readonly Pick<Grave, 'status' | 'priceCents' | 'currency' | 'chargeAt' | 'cancelledAt'>[];
   className?: string;
 }
 
@@ -24,10 +25,10 @@ function download(blob: Blob): void {
   URL.revokeObjectURL(url);
 }
 
-/** Draws the "My Graveyard" card and shares it, or downloads it. Shown only once a grave is cancelled. */
+/** Draws the "My Graveyard" card and shares it, or downloads it. Shown only once a trial was cancelled before its charge. */
 export function ShareButton({ graves, className }: ShareButtonProps) {
   const [message, setMessage] = useState('');
-  if (!graves.some((g) => g.status === 'cancelled')) return null;
+  if (!graves.some(isDodged)) return null;
 
   const share = async (): Promise<void> => {
     setMessage('');

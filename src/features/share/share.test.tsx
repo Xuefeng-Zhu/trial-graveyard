@@ -3,7 +3,15 @@ import { axe } from 'vitest-axe';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { NO_CANVAS_TEXT, ShareButton } from './ShareButton';
 
-const cancelled = [{ status: 'cancelled' as const, priceCents: 1399, currency: 'USD' }];
+const cancelled = [
+  {
+    status: 'cancelled' as const,
+    priceCents: 1399,
+    currency: 'USD',
+    chargeAt: '2026-10-31T09:00:00-07:00',
+    cancelledAt: '2026-10-30T09:00:00-07:00',
+  },
+];
 
 function mockCanvas(): void {
   const ctx = {
@@ -42,7 +50,15 @@ const press = () => fireEvent.click(screen.getByRole('button', { name: 'Share my
 
 describe('ShareButton', () => {
   it('renders nothing without a cancelled grave', () => {
-    const { container } = render(<ShareButton graves={[{ status: 'active', priceCents: 1, currency: 'USD' }]} />);
+    const { container } = render(
+      <ShareButton graves={[{ status: 'active', priceCents: 1, currency: 'USD', chargeAt: '2026-10-31T09:00:00Z' }]} />,
+    );
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it('renders nothing when the only cancellation came after the charge', () => {
+    const late = [{ ...cancelled[0]!, cancelledAt: '2026-11-01T09:00:00-07:00' }];
+    const { container } = render(<ShareButton graves={late} />);
     expect(container).toBeEmptyDOMElement();
   });
 

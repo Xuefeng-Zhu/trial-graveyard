@@ -3,7 +3,9 @@ import type { ReactNode } from 'react';
 import { countdown, getViewState, stageLabel } from '../../domain/stage';
 import { formatMoney, totalSavedByCurrency } from '../../domain/savings';
 import { atRiskByCurrency, overdueTrials } from '../../domain/selectors';
+import { alarmsText, CALENDAR_HINT_TEXT, remindersAhead } from '../../domain/haunting';
 import type { Grave } from '../../domain/trial';
+import { StoppedNote } from '../graveyard';
 import styles from './daylight.module.css';
 
 export const NO_CANCEL_URL_TEXT = 'No cancel link saved. Edit this grave to add one.';
@@ -40,6 +42,7 @@ export function Mausoleum({ graves }: { graves: readonly Grave[] }) {
         ))}
       </p>
       {!primary && <p>{EMPTY_MAUSOLEUM_TEXT}</p>}
+      <StoppedNote graves={graves} />
     </section>
   );
 }
@@ -66,7 +69,7 @@ function GraveItem({ grave, now, ...actions }: { grave: Grave; now: Date } & Omi
     badge = stageLabel(view.stage, view.remainingMs);
     stageClass = styles[view.stage] ?? '';
   } else if (view.kind === 'tombstone') {
-    badge = 'Tombstone, resting in peace';
+    badge = view.dodged ? 'Tombstone, resting in peace' : 'Tombstone, renewals stopped';
   } else {
     badge = `Ghost, haunting you for ${formatMoney(view.monthlyCents, grave.currency)}/mo`;
   }
@@ -98,6 +101,7 @@ function GraveItem({ grave, now, ...actions }: { grave: Grave; now: Date } & Omi
         </div>
       </dl>
       {view.kind === 'tombstone' && <p className={styles.epitaph}>{view.epitaph}</p>}
+      {grave.status === 'active' && <p className={styles.hint}>{alarmsText(remindersAhead(new Date(grave.chargeAt), now))}</p>}
       <div className={styles.cardActions}>
         {grave.status === 'active' && (
           <>
@@ -137,6 +141,7 @@ function GraveItem({ grave, now, ...actions }: { grave: Grave; now: Date } & Omi
             <button
               type="button"
               className={styles.button}
+              aria-describedby={`calhint-${grave.id}`}
               onClick={() => actions.onExport([grave], `${grave.name}.ics`)}
             >
               Add to calendar<span className={styles.visuallyHidden}> for {grave.name}</span>
@@ -144,10 +149,14 @@ function GraveItem({ grave, now, ...actions }: { grave: Grave; now: Date } & Omi
             <button
               type="button"
               className={styles.button}
+              aria-describedby={`calhint-${grave.id}`}
               onClick={() => actions.onHaunt([grave], `${grave.name}-haunting.ics`)}
             >
               Add haunting to calendar<span className={styles.visuallyHidden}> for {grave.name}</span>
             </button>
+            <span id={`calhint-${grave.id}`} className={`${styles.hint} ${styles.wide}`}>
+              {CALENDAR_HINT_TEXT}
+            </span>
           </>
         )}
         <button type="button" className={styles.button} onClick={() => actions.onEdit(grave.id)}>

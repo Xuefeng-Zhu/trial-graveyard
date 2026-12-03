@@ -17,7 +17,7 @@ export const arbStatus: fc.Arbitrary<Status> = fc.constantFrom('active', 'cancel
 export const arbCurrency = fc.constantFrom('USD', 'EUR', 'GBP', 'JPY');
 export const arbPriceCents = fc.integer({ min: 0, max: 100_000_000 });
 
-export const arbGrave: fc.Arbitrary<Grave> = fc.record({
+const arbBaseGrave: fc.Arbitrary<Grave> = fc.record({
   id: fc.uuid(),
   name: fc.string({ minLength: 1, maxLength: 60, unit: 'binary' }),
   chargeAt: arbNowMs.map((ms) => new Date(ms).toISOString()),
@@ -29,12 +29,41 @@ export const arbGrave: fc.Arbitrary<Grave> = fc.record({
   createdAt: fc.constant('2026-01-01T00:00:00.000Z'),
 });
 
+/** Offsets of a cancel instant from the charge instant, biased to the boundary (-1 ms, 0, +1 ms). */
+export const arbCancelOffsetMs = fc.oneof(
+  fc.constantFrom(-1, 0, 1),
+  fc.integer({ min: -30 * 24 * H, max: 30 * 24 * H }),
+);
+
+/**
+ * Any grave. Cancelled graves usually carry a `cancelledAt` near their charge (before, at or after it), and
+ * sometimes none, which never counts as saved.
+ */
+export const arbGrave: fc.Arbitrary<Grave> = arbBaseGrave.chain((g) =>
+  g.status !== 'cancelled'
+    ? fc.constant(g)
+    : fc
+        .option(arbCancelOffsetMs, { nil: undefined, freq: 5 })
+        .map((offset) =>
+          offset === undefined ? g : { ...g, cancelledAt: new Date(Date.parse(g.chargeAt) + offset).toISOString() },
+        ),
+);
+
 /** A cancelled grave with a random `cancelledAt` instant. */
 export const arbCancelledGrave: fc.Arbitrary<Grave> = fc
-  .tuple(arbGrave, arbNowMs)
+  .tuple(arbBaseGrave, arbNowMs)
   .map(([g, ms]) => ({ ...g, status: 'cancelled' as const, cancelledAt: new Date(ms).toISOString() }));
 
 export const arbGraves = fc.array(arbGrave, { maxLength: 15 });
+
+/** A cancel time one day before `graveWith`'s default charge, so the grave counts as saved. */
+export const BEFORE_CHARGE = '2026-10-30T09:00:00.000Z';
+/** A cancel time one day after `graveWith`'s default charge: renewals stopped, nothing saved. */
+export const AFTER_CHARGE = '2026-11-01T09:00:00.000Z';
+
+/** A grave cancelled before its charge (counts as saved). */
+export const dodgedWith = (overrides: Partial<Grave> = {}): Grave =>
+  graveWith({ status: 'cancelled', cancelledAt: BEFORE_CHARGE, ...overrides });
 
 export function graveWith(overrides: Partial<Grave> = {}): Grave {
   return {
