@@ -49,9 +49,9 @@ export function QuestsView({ progress, ledger, graves, now, onExorcise }: Quests
           <p>Nothing is stirring. Every grave is quiet.</p>
         )}
         <div className={styles.viewArt} aria-hidden="true">
-          <Flame scale={6} />
-          <Scroll scale={6} />
-          <Flame scale={6} />
+          <Flame scale={4} />
+          <Scroll scale={4} />
+          <Flame scale={4} />
         </div>
       </PixelPanel>
       <PixelPanel title="Level and XP">
@@ -76,9 +76,9 @@ export function QuestsView({ progress, ledger, graves, now, onExorcise }: Quests
           </p>
         )}
         <div className={styles.viewArt} aria-hidden="true">
-          <Coin scale={6} />
-          <Spark scale={6} />
-          <Coin scale={6} />
+          <Coin scale={4} />
+          <Spark scale={4} />
+          <Coin scale={4} />
         </div>
       </PixelPanel>
     </div>
@@ -115,8 +115,8 @@ export function CollectionView({ progress, styleId, onSelectStyle }: CollectionV
           })}
         </ul>
         <div className={styles.viewArt} aria-hidden="true">
-          <Skull scale={6} />
-          <Flower scale={6} />
+          <Skull scale={4} />
+          <Flower scale={4} />
         </div>
       </PixelPanel>
       <PixelPanel title="Decorations">
@@ -135,9 +135,9 @@ export function CollectionView({ progress, styleId, onSelectStyle }: CollectionV
           })}
         </ul>
         <div className={styles.viewArt} aria-hidden="true">
-          <Flame scale={6} />
-          <Skull scale={6} />
-          <Flame scale={6} />
+          <Flame scale={4} />
+          <Skull scale={4} />
+          <Flame scale={4} />
         </div>
       </PixelPanel>
     </div>
@@ -160,9 +160,9 @@ export function SavingsView({ graves, now, motion, onExport, onHaunt, share }: S
       <PixelPanel aria-label="Savings">
         <Mausoleum graves={graves} reduced={!motion} />
         <div className={styles.viewArt} aria-hidden="true">
-          <Skull scale={6} />
-          <Coin scale={6} />
-          <Skull scale={6} />
+          <Skull scale={4} />
+          <Coin scale={4} />
+          <Skull scale={4} />
         </div>
       </PixelPanel>
       <PixelPanel>
@@ -187,9 +187,9 @@ export function SavingsView({ graves, now, motion, onExport, onHaunt, share }: S
           )}
         </div>
         <div className={styles.viewArt} aria-hidden="true">
-          <Coin scale={6} />
-          <Coin scale={6} />
-          <Coin scale={6} />
+          <Coin scale={4} />
+          <Coin scale={4} />
+          <Coin scale={4} />
         </div>
       </PixelPanel>
     </div>
@@ -197,42 +197,33 @@ export function SavingsView({ graves, now, motion, onExport, onHaunt, share }: S
 }
 
 export interface SettingsViewProps {
-  daylight: boolean;
-  soundOn: boolean;
   calm: boolean;
-  onToggleDaylight: () => void;
-  onToggleSound: () => void;
   onToggleCalm: () => void;
   onSummon: () => void;
   /** Export, import and reset controls. */
   dataTools?: ReactNode;
 }
 
+/** Daylight and Sound live in the header on every tab, so Settings only holds the rest. */
 export function SettingsView(p: SettingsViewProps) {
   return (
     <PixelPanel title="Settings" className={styles.viewScreen}>
       <div className={styles.row}>
-        <PixelButton aria-pressed={p.daylight} onClick={p.onToggleDaylight}>
-          {p.daylight ? 'Daylight mode: on' : 'Daylight mode: off'}
-        </PixelButton>
         <PixelButton aria-pressed={p.calm} onClick={p.onToggleCalm}>
-          {p.calm ? 'Calm mode: on' : 'Calm mode: off'}
-        </PixelButton>
-        <PixelButton aria-pressed={p.soundOn} onClick={p.onToggleSound}>
-          {p.soundOn ? 'Sound: on' : 'Sound: off'}
+          {p.calm ? 'Calm mode: ON' : 'Calm mode: OFF'}
         </PixelButton>
         <PixelButton onClick={p.onSummon}>Summon demo graveyard</PixelButton>
       </div>
       <p className={styles.hint}>
-        Daylight swaps the pixel scene for a plain list. Calm stops all decorative motion. Sound is off until you turn
-        it on.
+        Calm stops all decorative motion. Daylight mode (in the header) swaps the pixel scene for a plain list. Sound
+        is off until you turn it on in the header.
       </p>
       {p.dataTools}
       <div className={styles.viewArt} aria-hidden="true">
-          <CrystalBall scale={8} />
-          <Spark scale={8} />
-          <CrystalBall scale={8} />
-        </div>
+        <CrystalBall scale={4} />
+        <Spark scale={4} />
+        <CrystalBall scale={4} />
+      </div>
     </PixelPanel>
   );
 }
