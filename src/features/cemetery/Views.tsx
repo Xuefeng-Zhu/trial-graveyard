@@ -48,7 +48,7 @@ export function QuestsView({ progress, ledger, graves, now, onExorcise }: Quests
         ) : (
           <p>Nothing is stirring. Every grave is quiet.</p>
         )}
-        <div className={styles.viewArt} aria-hidden="true">
+        <div className={styles.viewArt} aria-hidden="true" data-sprite-outline>
           <Flame scale={4} />
           <Scroll scale={4} />
           <Flame scale={4} />
@@ -75,7 +75,7 @@ export function QuestsView({ progress, ledger, graves, now, onExorcise }: Quests
             Next to rise: <strong>{next.name}</strong> ({statusText(next, now)})
           </p>
         )}
-        <div className={styles.viewArt} aria-hidden="true">
+        <div className={styles.viewArt} aria-hidden="true" data-sprite-outline>
           <Coin scale={4} />
           <Spark scale={4} />
           <Coin scale={4} />
@@ -114,7 +114,7 @@ export function CollectionView({ progress, styleId, onSelectStyle }: CollectionV
             );
           })}
         </ul>
-        <div className={styles.viewArt} aria-hidden="true">
+        <div className={styles.viewArt} aria-hidden="true" data-sprite-outline>
           <Skull scale={4} />
           <Flower scale={4} />
         </div>
@@ -134,7 +134,7 @@ export function CollectionView({ progress, styleId, onSelectStyle }: CollectionV
             );
           })}
         </ul>
-        <div className={styles.viewArt} aria-hidden="true">
+        <div className={styles.viewArt} aria-hidden="true" data-sprite-outline>
           <Flame scale={4} />
           <Skull scale={4} />
           <Flame scale={4} />
@@ -159,7 +159,7 @@ export function SavingsView({ graves, now, motion, onExport, onHaunt, share }: S
     <div className={`${styles.viewGrid} ${styles.savingsGrid}`}>
       <PixelPanel aria-label="Savings">
         <Mausoleum graves={graves} reduced={!motion} />
-        <div className={styles.viewArt} aria-hidden="true">
+        <div className={styles.viewArt} aria-hidden="true" data-sprite-outline>
           <Skull scale={4} />
           <Coin scale={4} />
           <Skull scale={4} />
@@ -186,7 +186,7 @@ export function SavingsView({ graves, now, motion, onExport, onHaunt, share }: S
             </>
           )}
         </div>
-        <div className={styles.viewArt} aria-hidden="true">
+        <div className={styles.viewArt} aria-hidden="true" data-sprite-outline>
           <Coin scale={4} />
           <Coin scale={4} />
           <Coin scale={4} />
@@ -219,7 +219,7 @@ export function SettingsView(p: SettingsViewProps) {
         is off until you turn it on in the header.
       </p>
       {p.dataTools}
-      <div className={styles.viewArt} aria-hidden="true">
+      <div className={styles.viewArt} aria-hidden="true" data-sprite-outline>
         <CrystalBall scale={4} />
         <Spark scale={4} />
         <CrystalBall scale={4} />

@@ -25,6 +25,14 @@
   background-image: none;
 }
 
+/* Daylight: the card goes light too, so the title and pitch keep their contrast. */
+.plain .content {
+  margin: 0;
+  background: var(--color-surface);
+  color: var(--color-text);
+  border: 0;
+}
+
 .art {
   position: absolute;
   inset: 0;

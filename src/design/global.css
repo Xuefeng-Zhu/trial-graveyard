@@ -71,3 +71,11 @@ a {
     backdrop-filter: blur(var(--glass-blur)) saturate(1.3);
   }
 }
+
+/* Daylight: light sprites (skull, ghost) would vanish on the pale panels, so give decorative
+   sprites in the header and view footers a one-pixel dark outline. */
+:root[data-theme='daylight'] header h1 svg,
+:root[data-theme='daylight'] [data-sprite-outline] svg {
+  filter: drop-shadow(1px 0 0 #2c2142) drop-shadow(-1px 0 0 #2c2142) drop-shadow(0 1px 0 #2c2142)
+    drop-shadow(0 -1px 0 #2c2142);
+}

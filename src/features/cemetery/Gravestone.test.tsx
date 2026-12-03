@@ -56,7 +56,7 @@ describe('Gravestone plaque', () => {
     expect(screen.getByRole('button', { name: new RegExp(LONG) })).toBeInTheDocument();
   });
 
-  it('truncates with an ellipsis, uses a legible size and an opaque, high contrast plate', () => {
+  it('wraps long names to two lines before any ellipsis, uses a legible size and an opaque, high contrast plate', () => {
     const rule = (sel: string) => new RegExp(`${sel.replace('.', '\\.')} \\{([^}]*)\\}`).exec(css)![1]!;
     expect(rule('.name,\n.price')).toMatch(/text-overflow: ellipsis/);
     const size = /font-size: ([\d.]+)rem/.exec(rule('.name,\n.price'))![1]!;
@@ -66,7 +66,14 @@ describe('Gravestone plaque', () => {
     const fg = hexOf(/(?<!-)color: ([^;]+);/.exec(plate)![1]!);
     expect(plate).not.toMatch(/#[0-9a-f]{6}/i);
     expect(contrastRatio(fg, bg)).toBeGreaterThanOrEqual(4.5);
-    expect(plate).toMatch(/z-index: 2/);
+    // Drawn above the cracks and the zombie hand, so the name is never covered.
+    const z = (r: string) => Number(/z-index: (\d+)/.exec(r)![1]);
+    expect(z(plate)).toBeGreaterThan(z(rule('.hand')));
+    expect(z(plate)).toBeGreaterThan(z(rule('.face')));
+    // Long names such as "Wraithwave Premium" wrap instead of being cut to "Wraithwave Pre…".
+    const name = /\n\.name \{([^}]*)\}/.exec(css)![1]!;
+    expect(name).toMatch(/line-clamp: 2/);
+    expect(name).toMatch(/white-space: normal/);
   });
 
   it('draws back-row stones at a smaller integer scale', () => {
