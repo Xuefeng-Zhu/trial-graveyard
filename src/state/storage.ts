@@ -45,7 +45,6 @@ const STATUSES: readonly Status[] = ['active', 'cancelled', 'kept'];
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
-const isOptionalString = (v: unknown): boolean => v === undefined || typeof v === 'string';
 const isOptionalIso = (v: unknown): boolean => v === undefined || (typeof v === 'string' && Number.isFinite(Date.parse(v)));
 
 export function isValidGrave(v: unknown): v is Grave {
