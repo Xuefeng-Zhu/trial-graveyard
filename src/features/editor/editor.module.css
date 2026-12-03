@@ -2,8 +2,15 @@
 .paste {
   display: grid;
   gap: var(--space-3);
-  max-width: 32rem;
+  min-width: 0;
   color-scheme: dark;
+}
+
+/* Native date pickers and selects follow the theme, so their icons stay visible in Daylight mode. */
+:global(:root[data-theme='daylight']) .form,
+:global(:root[data-theme='daylight']) .paste,
+:global(:root[data-theme='daylight']) .input {
+  color-scheme: light;
 }
 
 .form {
@@ -29,9 +36,7 @@
   color: var(--color-text-muted);
 }
 
-.paste {
-  margin-bottom: var(--space-5);
-}
+
 
 .field {
   display: grid;
@@ -261,6 +266,11 @@
   .form,
   .paste {
     max-width: 100%;
+  }
+
+  /* "Choose an image" and "Take a photo" stack at the same full width on phones. */
+  .imageZone .actions > .secondary {
+    flex: 1 1 100%;
   }
 
   .input,

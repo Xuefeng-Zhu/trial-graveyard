@@ -46,6 +46,9 @@ export interface AppProps {
 
 const defaultClock = (): Date => new Date();
 
+/** How long the "Calendar file downloaded" note stays in the feedback dock. */
+export const DOWNLOAD_NOTE_MS = 6000;
+
 export const VIEW_STORAGE_KEY = 'trial-graveyard:view';
 const VIEWS: readonly View[] = NAV_ITEMS.map((i) => i.view);
 
@@ -183,6 +186,13 @@ export function App({ store = graveStore, clock = defaultClock }: AppProps) {
   const announceDownload = (): void =>
     setDownloadNote((n) => (n === 'Calendar file downloaded' ? 'Calendar file downloaded ' : 'Calendar file downloaded'));
 
+  // The download note fades out after a few seconds so it never lingers under the panels.
+  useEffect(() => {
+    if (!downloadNote) return;
+    const id = setTimeout(() => setDownloadNote(''), DOWNLOAD_NOTE_MS);
+    return () => clearTimeout(id);
+  }, [downloadNote]);
+
   const empty = s.graves.length === 0;
   const summon = (): void => {
     s.loadDemo(clock());
@@ -208,11 +218,18 @@ export function App({ store = graveStore, clock = defaultClock }: AppProps) {
       : `${changed.name} is now a ghost.`
     : '';
 
+  const toastShown = toastOpen && Boolean(lastDelete || (lastChange && changed));
+  const feedbackShown = toastShown || downloadNote !== '';
+  // Lets the page and the phone bottom sheet reserve room for the dock, so it never covers content.
+  useEffect(() => {
+    document.documentElement.dataset.feedback = feedbackShown ? 'on' : 'off';
+  }, [feedbackShown]);
+
   const progress = progressFor(s.progress.ledger);
   const activeGraves = s.graves.filter((g) => g.status === 'active');
 
   const addPanel = (
-    <PixelPanel aria-labelledby="editor-heading" className={styles.editor}>
+    <PixelPanel aria-labelledby="editor-heading" className={`${styles.editor} ${editing ? styles.editing : ''}`}>
       <h2 id="editor-heading">{editing ? `Edit ${editing.name}` : 'Add a trial'}</h2>
       {editing ? (
         <GraveForm
@@ -230,29 +247,33 @@ export function App({ store = graveStore, clock = defaultClock }: AppProps) {
           }}
         />
       ) : (
-        <>
-          <PasteBox
-            now={clock}
-            onParsed={onParsed}
-            onManual={() =>
-              document.querySelector<HTMLElement>('form[aria-label="Grave details"] [name="name"]')?.focus()
-            }
-          />
-          <Seance existing={s.graves} clock={clock} onBury={bury} />
-          {duplicate && (
-            <div role="alertdialog" aria-labelledby="dup-heading" aria-describedby="dup-text" className={styles.notice}>
-              <div>
-                <strong id="dup-heading">Already buried?</strong>
-                <p id="dup-text">
-                  {duplicate.existing.name} already has a grave with this charge date. Bury a second one anyway?
-                </p>
+        <div className={styles.addLayout}>
+          <div className={styles.addSources}>
+            <PasteBox
+              now={clock}
+              onParsed={onParsed}
+              onManual={() =>
+                document.querySelector<HTMLElement>('form[aria-label="Grave details"] [name="name"]')?.focus()
+              }
+            />
+            <Seance existing={s.graves} clock={clock} onBury={bury} />
+          </div>
+          <div className={styles.addForm}>
+            {duplicate && (
+              <div role="alertdialog" aria-labelledby="dup-heading" aria-describedby="dup-text" className={styles.notice}>
+                <div>
+                  <strong id="dup-heading">Already buried?</strong>
+                  <p id="dup-text">
+                    {duplicate.existing.name} already has a grave with this charge date. Bury a second one anyway?
+                  </p>
+                </div>
+                <PixelButton onClick={() => bury(duplicate.trial)}>Bury anyway</PixelButton>
+                <PixelButton onClick={() => openExisting(duplicate.existing.id)}>Open existing</PixelButton>
               </div>
-              <PixelButton onClick={() => bury(duplicate.trial)}>Bury anyway</PixelButton>
-              <PixelButton onClick={() => openExisting(duplicate.existing.id)}>Open existing</PixelButton>
-            </div>
-          )}
-          <GraveForm initial={EMPTY_VALUES} prefill={prefill} prefillVersion={prefillVersion} onSubmit={submitTrial} />
-        </>
+            )}
+            <GraveForm initial={EMPTY_VALUES} prefill={prefill} prefillVersion={prefillVersion} onSubmit={submitTrial} />
+          </div>
+        </div>
       )}
     </PixelPanel>
   );
@@ -325,7 +346,7 @@ export function App({ store = graveStore, clock = defaultClock }: AppProps) {
   );
 
   return (
-    <div className={styles.shell}>
+    <div className={styles.shell} data-feedback={feedbackShown ? 'on' : 'off'}>
       <TopNav
         view={view}
         onView={go}
@@ -363,11 +384,7 @@ export function App({ store = graveStore, clock = defaultClock }: AppProps) {
         )}
         {view === 'settings' && (
           <SettingsView
-            daylight={daylight}
-            soundOn={soundOn}
             calm={calm}
-            onToggleDaylight={s.toggleDaylight}
-            onToggleSound={s.toggleSound}
             onToggleCalm={s.toggleCalm}
             onSummon={summon}
             dataTools={
@@ -390,28 +407,30 @@ export function App({ store = graveStore, clock = defaultClock }: AppProps) {
         )}
       </main>
 
-      <p className={styles.downloadNote} role="status" data-testid="download-status">
-        {downloadNote}
-      </p>
-
       {exorcising && (
         <ExorcismPanel grave={exorcising} onExorcised={confirmExorcism} onClose={() => setExorcisingId(null)} />
       )}
 
       {celebration && <Celebration amount={celebration} motion={motionAllowed} onDone={clearCelebration} />}
 
-      {toastOpen && (lastDelete || (lastChange && changed)) && (
-        <UndoToast
-          changeKey={lastDelete ? lastDelete.atMs : (lastChange?.atMs ?? 0)}
-          message={toastMessage}
-          onUndo={() => {
-            if (lastDelete) s.undoDelete(clock());
-            else s.undo(clock());
-            playSound('undo');
-          }}
-          onExpire={expireToast}
-        />
-      )}
+      {/* One fixed spot for every feedback message: the download note and the undo toast. */}
+      <div className={styles.feedback}>
+        <p className={styles.downloadNote} role="status" data-testid="download-status">
+          {downloadNote}
+        </p>
+        {toastShown && (
+          <UndoToast
+            changeKey={lastDelete ? lastDelete.atMs : (lastChange?.atMs ?? 0)}
+            message={toastMessage}
+            onUndo={() => {
+              if (lastDelete) s.undoDelete(clock());
+              else s.undo(clock());
+              playSound('undo');
+            }}
+            onExpire={expireToast}
+          />
+        )}
+      </div>
     </div>
   );
 }

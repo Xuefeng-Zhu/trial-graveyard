@@ -31,13 +31,44 @@
 
 .list {
   list-style: none;
-  margin: 0;
+  margin: var(--space-3) 0 0;
   padding: 0;
   display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 30rem), 1fr));
   gap: var(--space-3);
 }
 
+/* "Next to bite" beside the at-risk and saved totals on wide screens, stacked on phones. */
+.summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: var(--space-4);
+}
+
+.summary > section {
+  margin: 0;
+}
+
+.totals {
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+}
+
+/* Card actions: Exorcise and Cancel now span the card, the rest sit in an even grid of equal buttons. */
+.cardActions {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr));
+  gap: var(--space-2);
+}
+
+.cardActions > .wide {
+  grid-column: 1 / -1;
+}
+
 .item {
+  display: flex;
+  flex-direction: column;
   padding: var(--space-4);
   background: var(--color-panel);
   border: 1px solid var(--color-frame);
@@ -121,6 +152,10 @@
   font-size: 0.9rem;
 }
 
+.cardActions > .hint {
+  margin: -0.15rem 0 0.1rem;
+}
+
 .visuallyHidden {
   position: absolute;
   width: 1px;
@@ -184,4 +219,9 @@
 
 .wide {
   flex: 1 1 100%;
+}
+
+/* The epitaph pushes the card's actions to the bottom so cards in one row line up. */
+.cardActions {
+  margin-top: auto;
 }

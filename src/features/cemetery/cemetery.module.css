@@ -51,7 +51,8 @@
   background-color: var(--palette-midnight);
   background-repeat: no-repeat;
   background-position: center bottom;
-  background-size: calc(384px * var(--px)) calc(216px * var(--px));
+  /* Cover the whole frame so no empty strip shows beside or above the backdrop at any width. */
+  background-size: cover;
   image-rendering: pixelated;
   border: 1px solid #8a6eae;
   box-shadow:
@@ -127,7 +128,7 @@
   z-index: 2;
   display: grid;
   align-items: end;
-  padding: clamp(40px, 7vw, 96px) clamp(14px, 3vw, 44px) 8px;
+  padding: clamp(40px, 7vw, 96px) clamp(14px, 3vw, 44px) 20px;
 }
 
 .grid {
@@ -193,9 +194,9 @@
 .plaque {
   position: absolute;
   z-index: 2;
-  right: calc(-0.5 * var(--u));
+  right: calc(-2 * var(--u));
   bottom: calc(3 * var(--u));
-  left: calc(-0.5 * var(--u));
+  left: calc(-2 * var(--u));
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -218,6 +219,16 @@
   line-height: 1.2;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* Long names wrap onto a second line instead of being cut ("Wraithwave Pre…"). */
+.name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .tile[data-depth='back'] .name,
@@ -467,6 +478,11 @@
 }
 
 .details:focus {
+  outline: none;
+}
+
+/* Only keyboard focus draws the ring; opening the panel with a click or tap does not. */
+.details:focus-visible {
   outline: var(--focus-ring);
 }
 
@@ -600,42 +616,48 @@
 }
 
 /* ---------- Other views ---------- */
+/* Panels size to their content. Panels in one row share the tallest height, and the decorative
+   sprites sit in a short footer strip at the bottom of each panel instead of floating in empty space. */
 .viewGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
   align-items: stretch;
   gap: var(--space-4);
-  min-height: max(20rem, calc(100dvh - 16rem));
-  grid-auto-rows: 1fr;
 }
 
 .viewGrid > section {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
+  min-width: 0;
+}
+
+.viewGrid > section > p,
+.viewScreen > p {
+  margin: 0;
 }
 
 .viewArt {
   display: flex;
   align-items: flex-end;
-  justify-content: space-around;
-  gap: var(--space-3);
+  justify-content: center;
+  gap: var(--space-6);
   margin-top: auto;
   padding-top: var(--space-3);
+  border-top: 1px dashed var(--color-line);
 }
 
 .viewScreen {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  min-height: max(20rem, calc(100dvh - 16rem));
 }
 
 .bar {
   display: block;
   width: 100%;
   height: 16px;
-  margin: var(--space-2) 0;
+  margin: 0;
   accent-color: var(--color-accent);
 }
 
@@ -643,6 +665,11 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
+}
+
+/* Quest call to action: a normal-sized button, not a full-width bar. */
+.viewGrid > section > button {
+  align-self: flex-start;
 }
 
 .collection {
@@ -680,7 +707,14 @@
 
 /* ---------- Data tools (Settings) ---------- */
 .dataTools {
-  margin-top: var(--space-4);
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}
+
+.dataTools > h3,
+.dataTools > p {
+  margin: 0;
 }
 
 .dataBox {
@@ -725,6 +759,11 @@
     overflow-y: auto;
   }
 
+  /* Room for the feedback dock (undo toast) so it never covers the sheet's last actions. */
+  :global(html[data-feedback='on']) .sheet {
+    padding-bottom: calc(12px + 9rem);
+  }
+
   /* One grave at a time, with Previous and Next arrows and "Grave 6 of 8". */
   .scene {
     min-height: 540px;
@@ -748,7 +787,7 @@
   .field {
     grid-template-columns: 44px minmax(0, 1fr) 44px;
     align-items: center;
-    padding: 80px 12px 0;
+    padding: 80px 12px 8px;
   }
 
   .grid {
