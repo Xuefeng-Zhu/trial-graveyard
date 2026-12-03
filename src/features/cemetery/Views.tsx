@@ -156,7 +156,7 @@ export interface SavingsViewProps {
 export function SavingsView({ graves, now, motion, onExport, onHaunt, share }: SavingsViewProps) {
   const active = graves.filter((g) => g.status === 'active');
   return (
-    <div className={styles.viewGrid}>
+    <div className={`${styles.viewGrid} ${styles.savingsGrid}`}>
       <PixelPanel aria-label="Savings">
         <Mausoleum graves={graves} reduced={!motion} />
         <div className={styles.viewArt} aria-hidden="true">

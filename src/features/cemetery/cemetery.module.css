@@ -638,6 +638,23 @@
   min-width: 0;
 }
 
+/* Savings has four panels: one row on very wide screens, 2x2 on laptops, stacked on phones. */
+.savingsGrid {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 700px) {
+  .savingsGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1500px) {
+  .savingsGrid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
 .viewGrid > section > p,
 .viewScreen > p {
   margin: 0;

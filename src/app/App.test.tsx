@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createGraveStore } from '../state/store';
 import { NO_CANCEL_URL_TEXT, EMPTY_MAUSOLEUM_TEXT } from '../features/daylight/DaylightList';
 import { NAV_ITEMS } from '../features/cemetery';
-import { App } from './App';
+import { App, DOWNLOAD_NOTE_MS } from './App';
 import { isSoundEnabled, setSoundEnabled } from '../design/sounds';
 import { addTrial, goTo } from '../test-utils/appActions';
 
@@ -951,6 +951,36 @@ describe('accessibility and feedback (issue 40)', () => {
     fireEvent.click(screen.getByRole('button', { name: /Export all hauntings/ }));
     expect(screen.getByTestId('download-status')).toHaveTextContent('Calendar file downloaded');
     vi.unstubAllGlobals();
+  });
+
+  it('shows the download note and the undo toast in one feedback dock, and clears the note after a while', () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: () => 'blob:x', revokeObjectURL: () => {} }));
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    setup();
+    addTrial('Phantomflix', '2026-10-20', '15.49');
+    fireEvent.click(screen.getByRole('button', { name: /Add to calendar/ }));
+    fireEvent.click(screen.getByRole('button', { name: /I cancelled/ }));
+    const note = screen.getByTestId('download-status');
+    const toast = screen.getByText('Phantomflix is now a tombstone.');
+    // Both messages share one container, so they never land in two different spots.
+    expect(toast.closest('div')?.parentElement).toBe(note.parentElement);
+    expect(document.documentElement.dataset.feedback).toBe('on');
+    act(() => {
+      vi.advanceTimersByTime(DOWNLOAD_NOTE_MS);
+    });
+    expect(screen.getByTestId('download-status')).toHaveTextContent('');
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it('lays out Add trial as helpers plus the form', () => {
+    setup();
+    goTo('Add trial');
+    const form = screen.getByRole('form', { name: 'Grave details' });
+    const reader = screen.getByRole('region', { name: 'Receipt reader' });
+    expect(form.parentElement).not.toBe(reader.parentElement);
+    expect(form.parentElement?.parentElement).toBe(reader.parentElement?.parentElement);
   });
 
   it('has no axe violations in Settings with toggles', async () => {
