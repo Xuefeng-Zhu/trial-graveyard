@@ -53,3 +53,13 @@ Ordered by the phases of issue #34. Each task leaves the app building and tests 
 - [x] 8.5 Sidebar: title bar, 2x2 stats, Exorcise first, then the other actions; no focus stealing on load. [R5.2, R9.1]
 - [x] 8.6 Inter for body, labels and buttons; pixel font for headings and logo. [R1]
 - [x] 8.7 Phone carousel and Daylight cards; tests updated; screenshots refreshed. [R4, R9.2]
+
+## Phase 9: UI bug fix pass (2026-12-03, `docs/qa/ui-bugfix-2026-12-03.md`)
+- [x] 9.1 Header identical on every tab: fixed grid areas, Daylight/Sound toggles always in the header, Settings keeps Calm mode only. [R4, R9.1]
+- [x] 9.2 Quests, Collection, Savings and Settings panels sized to content; decor in a small footer strip; Savings 2x2 on laptops. [R6]
+- [x] 9.3 Add trial in two columns (helpers left, form right) from 1100 px, one centred column otherwise. [R5.1]
+- [x] 9.4 Scene backdrop covers the frame; wider, wrapping name plates; zombie hand above the plate; more room above the HUD. [R2, R3]
+- [x] 9.5 One feedback dock for the download note and undo toast, with reserved space so it never hides content. [R9.1]
+- [x] 9.6 Daylight list: summary beside "Next to bite" with saved total, four-up facts, even action grid; readable welcome card; outlined light sprites. [R4.2]
+- [x] 9.7 360 px fixes: Séance overflow, equal-width buttons, one-row header, focus ring only for keyboard focus. [R4.1, R9.1]
+- [x] 9.8 Tests updated (header toggles, feedback dock, Add trial layout, plate wrapping); screenshots refreshed. [R9.1, R9.2]

@@ -271,11 +271,12 @@
   --chip: #d8edff;
 }
 
+/* The zombie hand claws up just above the name plate's right corner, so the wider plate never hides it. */
 .hand {
   position: absolute;
   z-index: 3;
   right: calc(-1.5 * var(--u));
-  bottom: calc(0.5 * var(--u));
+  bottom: calc(7 * var(--u));
 }
 
 .sparks {
@@ -843,9 +844,12 @@
     font-size: 0.74rem;
   }
 
+  /* The overdue count wraps to its own line here, so the divider bar would dangle. */
   .risk span {
+    flex-basis: 100%;
     margin-left: 0;
-    padding-left: 0.3rem;
+    padding-left: 0;
+    border-left: 0;
   }
 
   .field {
