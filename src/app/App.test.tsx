@@ -213,6 +213,29 @@ describe('App end to end in the list view', () => {
     expect(store.getState().graves).toHaveLength(1);
   });
 
+  it('selecting a second file clears the pending import from the first file', async () => {
+    const store = setup();
+    goTo('Settings');
+    const good = JSON.stringify({
+      version: 1,
+      graves: [{ id: 'x1', name: 'Wraithwave', chargeAt: '2026-10-25T09:00:00-07:00', priceCents: 500, currency: 'USD', cadence: 'monthly', status: 'active', createdAt: '2026-10-01T09:00:00-07:00' }],
+      settings: store.getState().settings,
+    });
+    const file1 = new File([good], 'first.json', { type: 'application/json' });
+    Object.defineProperty(file1, 'text', { value: () => Promise.resolve(good) });
+    fireEvent.change(screen.getByLabelText('Graveyard backup file'), { target: { files: [file1] } });
+    // First file shows the merge/replace prompt.
+    await screen.findByRole('button', { name: 'Merge' });
+
+    // Pick a second (invalid) file; the merge prompt from the first file must vanish.
+    const invalid = '{"nope":true}';
+    const file2 = new File([invalid], 'second.json', { type: 'application/json' });
+    Object.defineProperty(file2, 'text', { value: () => Promise.resolve(invalid) });
+    fireEvent.change(screen.getByLabelText('Graveyard backup file'), { target: { files: [file2] } });
+    await screen.findByText(/not a valid graveyard backup/);
+    expect(screen.queryByRole('button', { name: 'Merge' })).not.toBeInTheDocument();
+  });
+
   it('exports all active graves as .ics', async () => {
     const blobs: Blob[] = [];
     URL.createObjectURL = vi.fn((b: Blob | MediaSource) => {
