@@ -124,6 +124,7 @@ export function SeancePanel({ seance, onClose, onBury }: SeancePanelProps) {
                 <Envelope scale={4} />
               </span>
             ))}
+            {animated === 'true' && <span className={styles.shimmer} data-testid="seance-shimmer" />}
           </div>
           <div className={styles.scan} aria-hidden="true">
             <span
@@ -149,10 +150,11 @@ export function SeancePanel({ seance, onClose, onBury }: SeancePanelProps) {
                 {items.length} restless {items.length === 1 ? 'trial' : 'trials'} found. Check the details
                 before burying.
               </p>
-              <ul className={styles.list}>
-                {items.map((item) => (
+              <ul className={styles.list} data-animated={animated}>
+                {items.map((item, i) => (
                   <ReviewRow
                     key={item.key}
+                    index={i}
                     item={item}
                     onChecked={(checked) => seance.update(item.key, { checked })}
                     onEdit={(values) => seance.update(item.key, { values })}

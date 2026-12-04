@@ -1,0 +1,139 @@
+/* One-shot grave effects. Transform and opacity only, stepped like the rest of the pixel art.
+   Rendered only when motion is allowed; the reduced-motion block below is a second guard. */
+.fx {
+  position: absolute;
+  left: 50%;
+  bottom: 30%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.dirt,
+.sparkle,
+.dust,
+.wisp {
+  position: absolute;
+  left: 0;
+  top: 0;
+  opacity: 0;
+}
+
+/* Brown clods with a dark pixel edge, thrown up and out as the grave is dug. */
+.dirt {
+  width: 6px;
+  height: 6px;
+  background: #8a5a35;
+  box-shadow: 2px 2px 0 #3d2716;
+  animation: burst 480ms steps(6, end) forwards;
+}
+
+/* Late cancel: grey dust that drifts and settles. No coins, no glow. */
+.dust {
+  width: 5px;
+  height: 5px;
+  background: #8d8a99;
+  animation: drift 600ms steps(6, end) forwards;
+}
+
+.sparkle {
+  width: 4px;
+  height: 4px;
+  background: #fff;
+  box-shadow:
+    0 -4px 0 #fff,
+    0 4px 0 #fff,
+    -4px 0 0 #fff,
+    4px 0 0 #fff;
+  animation: twinkle 520ms steps(4, end) forwards;
+}
+
+/* Ghost wisps: a pale column that rises and thins out. */
+.wisp {
+  width: 8px;
+  height: 14px;
+  background: rgb(232 226 255 / 0.85);
+  box-shadow: 0 -6px 0 -2px rgb(232 226 255 / 0.6);
+  animation: wisp 600ms steps(6, end) forwards;
+}
+
+.flash {
+  position: absolute;
+  left: -70px;
+  top: -140px;
+  width: 140px;
+  height: 180px;
+  background: #fff;
+  opacity: 0;
+  animation: flash 260ms steps(3, end) forwards;
+}
+
+@keyframes burst {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0);
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx), calc(var(--dy) + 30px));
+  }
+}
+
+@keyframes drift {
+  0% {
+    opacity: 0.9;
+    transform: translate(0, 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx), calc(var(--dy) * 0.4));
+  }
+}
+
+@keyframes twinkle {
+  0% {
+    opacity: 0;
+    transform: translate(var(--dx), var(--dy)) scale(0.4);
+  }
+  40% {
+    opacity: 1;
+    transform: translate(var(--dx), var(--dy)) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx), calc(var(--dy) - 10px)) scale(0.6);
+  }
+}
+
+@keyframes wisp {
+  0% {
+    opacity: 0.9;
+    transform: translate(var(--dx), 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(var(--dx) * 1.4), var(--dy));
+  }
+}
+
+@keyframes flash {
+  0% {
+    opacity: 0;
+  }
+  34% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fx {
+    display: none;
+  }
+}

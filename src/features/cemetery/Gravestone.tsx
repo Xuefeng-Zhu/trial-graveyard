@@ -3,6 +3,8 @@ import type { CSSProperties, FocusEvent, KeyboardEvent } from 'react';
 import { pixelStateFor } from '../../domain/pixelState';
 import type { Grave } from '../../domain/trial';
 import { GravestoneArt, Monogram, PixelIcon, STONE_STYLES, Spark, ZombieHand } from '../../design/pixel';
+import { GraveFx } from '../atmosphere';
+import type { GraveFxKind } from '../atmosphere';
 import { longStatus, plateText, statusText } from './format';
 import styles from './cemetery.module.css';
 
@@ -23,6 +25,8 @@ export interface GravestoneProps {
   motion: boolean;
   /** The grave shown by the phone carousel. Only that one is reachable with Tab. */
   current?: boolean;
+  /** A one-shot effect just triggered on this grave (dig in, banish, dust). Only drawn when motion is allowed. */
+  fx?: GraveFxKind;
   onSelect: (id: string) => void;
   onKeyDown?: (e: KeyboardEvent<HTMLButtonElement>) => void;
   onFocus?: (e: FocusEvent<HTMLButtonElement>) => void;
@@ -30,7 +34,7 @@ export interface GravestoneProps {
 
 /** One trial as a pixel gravestone with a monogram, a light name plate and a state chip. A button, so keyboard and touch work the same way. */
 export const Gravestone = forwardRef<HTMLButtonElement, GravestoneProps>(function Gravestone(
-  { grave, now, selected, highlighted = selected, styleId, back = false, motion, current = true, onSelect, onKeyDown, onFocus },
+  { grave, now, selected, highlighted = selected, styleId, back = false, motion, current = true, fx, onSelect, onKeyDown, onFocus },
   ref,
 ) {
   const state = pixelStateFor(grave, now);
@@ -47,12 +51,15 @@ export const Gravestone = forwardRef<HTMLButtonElement, GravestoneProps>(functio
         data-selected={highlighted}
         data-depth={back ? 'back' : 'front'}
         data-motion={motion ? 'animated' : 'still'}
+        data-fx={motion ? fx : undefined}
         aria-pressed={selected}
         onClick={() => onSelect(grave.id)}
         onKeyDown={onKeyDown}
         onFocus={onFocus}
         style={{ '--ink': look.ink, '--s': scale } as CSSProperties}
       >
+        {/* Pixel selection bracket: four corners that snap around the selected stone. */}
+        <span className={styles.bracket} aria-hidden="true" />
         <span className={styles.art}>
           <GravestoneArt kind={state.kind} styleId={styleId} cracks={state.cracks} scale={scale} />
           {state.sparks && (
@@ -66,6 +73,7 @@ export const Gravestone = forwardRef<HTMLButtonElement, GravestoneProps>(functio
               <ZombieHand scale={back ? 3 : 4} />
             </span>
           )}
+          {motion && fx && <GraveFx kind={fx} />}
           <span className={styles.face}>
             <Monogram name={grave.name} size={back ? 28 : 36}>
               {state.kind === 'kept' ? <PixelIcon name="ghost" /> : undefined}

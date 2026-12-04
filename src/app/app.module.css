@@ -198,3 +198,51 @@
     width: 100%;
   }
 }
+
+/* ---------- Interaction animations, gated by :root[data-juice='on'] ---------- */
+:root[data-juice='on'] .toast {
+  animation: toastIn 420ms steps(7, end) both;
+}
+
+.bell {
+  display: inline-flex;
+  color: var(--palette-orange);
+  transform-origin: 50% 0;
+}
+
+:root[data-juice='on'] .bell {
+  animation: wobble 560ms steps(7, end);
+}
+
+/* Slides up from below the dock, overshoots a few pixels and settles. */
+@keyframes toastIn {
+  0% {
+    opacity: 0;
+    transform: translateY(32px);
+  }
+  55% {
+    opacity: 1;
+    transform: translateY(-6px);
+  }
+  80% {
+    transform: translateY(2px);
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+
+@keyframes wobble {
+  20% {
+    transform: rotate(-18deg);
+  }
+  40% {
+    transform: rotate(14deg);
+  }
+  60% {
+    transform: rotate(-9deg);
+  }
+  80% {
+    transform: rotate(5deg);
+  }
+}

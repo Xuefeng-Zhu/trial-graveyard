@@ -224,6 +224,47 @@
   animation: pulse 1s steps(2) infinite;
 }
 
+/* Scanning shimmer: a pale band that sweeps across the letters while the spirits read them. */
+.envelopes {
+  position: relative;
+  overflow: hidden;
+}
+
+.shimmer {
+  position: absolute;
+  inset: 0;
+  width: 30%;
+  background: linear-gradient(90deg, transparent, rgb(232 226 255 / 0.35), transparent);
+  pointer-events: none;
+  animation: sweep 1.1s steps(10) infinite;
+}
+
+/* Found trials pop in one by one. The stagger is capped so the last row lands within ~600 ms. */
+.list[data-animated='true'] > .row {
+  animation: popIn 260ms steps(4, end) both;
+  animation-delay: calc(min(var(--i, 0), 4) * 80ms);
+}
+
+@keyframes sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(340%);
+  }
+}
+
+@keyframes popIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 @keyframes bob {
   50% {
     transform: translateY(-6px);
@@ -245,7 +286,9 @@
 @media (prefers-reduced-motion: reduce) {
   .ball,
   .envelope,
-  .scanFill {
+  .scanFill,
+  .shimmer,
+  .list > .row {
     animation: none !important;
   }
 }

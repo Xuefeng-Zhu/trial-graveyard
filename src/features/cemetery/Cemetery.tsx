@@ -5,6 +5,7 @@ import { pixelStateFor } from '../../domain/pixelState';
 import type { PixelKind } from '../../domain/pixelState';
 import { BACKDROP_URL, PixelIcon } from '../../design/pixel';
 import { Atmosphere } from '../atmosphere';
+import type { GraveFxKind } from '../atmosphere';
 import { DetailsPanel } from './DetailsPanel';
 import type { GraveActions } from './DetailsPanel';
 import { Gravestone } from './Gravestone';
@@ -20,6 +21,8 @@ export interface CemeteryProps extends Omit<GraveActions, 'onExorcise'> {
   selectedId: string | null;
   onSelect: (id: string | null) => void;
   onExorcise: (id: string) => void;
+  /** The one-shot effect of the last action (bury, banish, dust) and the grave it belongs to. */
+  fx?: { kind: GraveFxKind; id: string } | null;
   /** Overlays drawn at the top of the scene (at-risk total and saved coins). */
   header?: ReactNode;
   /** The bottom HUD, drawn inside the scene. */
@@ -42,6 +45,7 @@ export function Cemetery({
   motion,
   selectedId,
   onSelect,
+  fx = null,
   header,
   children,
   ...actions
@@ -119,6 +123,7 @@ export function Cemetery({
         className={styles.scene}
         aria-label="Graveyard scene"
         data-motion={motion ? 'animated' : 'still'}
+        data-fx={motion && fx ? fx.kind : undefined}
         style={{ backgroundImage: `url(${BACKDROP_URL})` }}
       >
         <Atmosphere motion={motion} />
@@ -152,6 +157,7 @@ export function Cemetery({
                   back={!narrow && i < backCount}
                   motion={motion}
                   current={i === currentIndex}
+                  fx={fx?.id === g.id ? fx.kind : undefined}
                   onSelect={select}
                   onFocus={() => setCurrentId(g.id)}
                   onKeyDown={(e) => onKeyDown(e, i)}
