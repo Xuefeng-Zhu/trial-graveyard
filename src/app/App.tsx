@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useStore } from 'zustand';
 import { DaylightList, downloadHauntingIcs, downloadIcs } from '../features/daylight';
-import { Celebration } from '../features/atmosphere';
+import { Celebration, GRAVE_FX_MS } from '../features/atmosphere';
+import type { GraveFxKind } from '../features/atmosphere';
 import { useReducedMotion } from '../features/graveyard';
 import {
   BottomHud,
@@ -17,7 +18,7 @@ import {
   NAV_ITEMS,
 } from '../features/cemetery';
 import type { View } from '../features/cemetery';
-import { PixelButton, PixelPanel, pixelLinkClass } from '../design/pixel';
+import { PixelButton, PixelIcon, PixelPanel, pixelLinkClass } from '../design/pixel';
 import { formatMoney, isDodged } from '../domain/savings';
 import { progressFor } from '../domain/xp';
 import { isMotionAllowed } from '../domain/motion';
@@ -91,6 +92,8 @@ export function App({ store = graveStore, clock = defaultClock }: AppProps) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   /** `amount` is null when the trial was cancelled after its charge (renewals stopped, nothing saved). */
   const [celebration, setCelebration] = useState<{ amount: string | null } | null>(null);
+  /** The one-shot effect of the last bury or cancel, cleared after it has played. */
+  const [fx, setFx] = useState<{ kind: GraveFxKind; id: string } | null>(null);
   const [duplicate, setDuplicate] = useState<{ trial: ValidTrial; existing: Grave } | null>(null);
 
   const { daylight, soundOn, calm } = s.settings;
@@ -100,6 +103,15 @@ export function App({ store = graveStore, clock = defaultClock }: AppProps) {
     document.documentElement.dataset.theme = daylight ? 'daylight' : 'night';
   }, [daylight]);
   useEffect(() => setSoundEnabled(soundOn), [soundOn]);
+  // Gates every interaction animation in CSS: off for prefers-reduced-motion and for Calm mode.
+  useEffect(() => {
+    document.documentElement.dataset.juice = motionAllowed ? 'on' : 'off';
+  }, [motionAllowed]);
+  useEffect(() => {
+    if (!fx) return undefined;
+    const id = window.setTimeout(() => setFx(null), GRAVE_FX_MS);
+    return () => window.clearTimeout(id);
+  }, [fx]);
 
   const lastChange = s.lastChange;
   const lastDelete = s.lastDelete;
@@ -122,6 +134,8 @@ export function App({ store = graveStore, clock = defaultClock }: AppProps) {
     // The same rule as every saved total: only a cancel strictly before the charge dodged it.
     const dodged = isDodged({ ...grave, status: 'cancelled', cancelledAt: toLocalIso(now, true) });
     setCelebration({ amount: dodged ? formatMoney(grave.priceCents, grave.currency) : null });
+    // In time: a bright banishing. After the charge: muted grey dust, because nothing was saved.
+    if (motionAllowed) setFx({ kind: dodged ? 'banish' : 'dust', id });
     playSound('celebrate');
   };
 
@@ -158,7 +172,8 @@ export function App({ store = graveStore, clock = defaultClock }: AppProps) {
 
   const bury = (trial: ValidTrial): void => {
     setDuplicate(null);
-    s.addGrave(trial, clock());
+    const added = s.addGrave(trial, clock());
+    if (motionAllowed) setFx({ kind: 'bury', id: added.id });
     playSound('creak');
     // The pasted receipt has been consumed; do not replay it when the form remounts.
     setPrefill(undefined);
@@ -321,7 +336,8 @@ export function App({ store = graveStore, clock = defaultClock }: AppProps) {
             motion={motionAllowed}
             selectedId={selectedId}
             onSelect={select}
-            header={<SceneTotals graves={s.graves} now={now} />}
+            fx={fx}
+            header={<SceneTotals graves={s.graves} now={now} motion={motionAllowed} />}
             {...actions}
           >
             <BottomHud
@@ -423,6 +439,12 @@ export function App({ store = graveStore, clock = defaultClock }: AppProps) {
       {/* One fixed spot for every feedback message: the download note and the undo toast. */}
       <div className={styles.feedback}>
         <p className={styles.downloadNote} role="status" data-testid="download-status">
+          {downloadNote && (
+            // Keyed on the note, which alternates on every download, so the bell wobbles again each time.
+            <span key={downloadNote} className={styles.bell} aria-hidden="true" data-testid="download-bell">
+              <PixelIcon name="bell" />
+            </span>
+          )}
           {downloadNote}
         </p>
         {toastShown && (

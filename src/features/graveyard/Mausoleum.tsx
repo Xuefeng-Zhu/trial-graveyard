@@ -1,37 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { COUNT_UP_DEFAULT_MS, useCountUp } from '../atmosphere/useCountUp';
 import { cancellationKind, formatMoney, totalSavedByCurrency, totalStoppedMonthlyByCurrency } from '../../domain/savings';
 import { formatStopped } from '../../domain/stats';
 import type { Grave } from '../../domain/trial';
 import styles from './graveyard.module.css';
 
-export const COUNT_UP_MS = 900;
+export const COUNT_UP_MS = COUNT_UP_DEFAULT_MS;
 export const MAUSOLEUM_EMPTY_TEXT = 'No souls saved yet. Cancel a trial and it will rest in peace here.';
-
-/** Eases `target` in from the previously shown value. Jumps straight there when motion is reduced. */
-function useCountUp(target: number, reduced: boolean): number {
-  const [value, setValue] = useState(target);
-  const shown = useRef(target);
-  useEffect(() => {
-    if (reduced || shown.current === target) {
-      shown.current = target;
-      setValue(target);
-      return undefined;
-    }
-    const from = shown.current;
-    const start = performance.now();
-    let raf = 0;
-    const frame = (): void => {
-      const t = Math.min(1, (performance.now() - start) / COUNT_UP_MS);
-      const eased = 1 - (1 - t) ** 3;
-      shown.current = t >= 1 ? target : Math.round(from + (target - from) * eased);
-      setValue(shown.current);
-      if (t < 1) raf = requestAnimationFrame(frame);
-    };
-    raf = requestAnimationFrame(frame);
-    return () => cancelAnimationFrame(raf);
-  }, [target, reduced]);
-  return value;
-}
 
 export interface MausoleumProps {
   graves: readonly Grave[];
@@ -43,7 +17,7 @@ export function Mausoleum({ graves, reduced }: MausoleumProps) {
   const [primary, ...rest] = totalSavedByCurrency(graves);
   const target = primary?.cents ?? 0;
   const currency = primary?.currency ?? 'USD';
-  const shown = useCountUp(target, reduced);
+  const shown = useCountUp(target, !reduced, COUNT_UP_MS);
   const final = formatMoney(target, currency);
 
   return (

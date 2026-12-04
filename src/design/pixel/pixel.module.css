@@ -47,6 +47,18 @@
   box-shadow: none;
 }
 
+/* Pixel press: two stepped frames so the button visibly clicks down and pops back. */
+:root[data-juice='on'] .button {
+  transition:
+    transform 70ms steps(2, end),
+    box-shadow 70ms steps(2, end);
+}
+
+/* The primary button sinks into its 3 px shadow instead of losing it at once. */
+.primary:active:not(:disabled) {
+  box-shadow: 0 1px 0 0 #567e34;
+}
+
 .button:disabled {
   cursor: not-allowed;
   opacity: 0.6;

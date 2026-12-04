@@ -932,3 +932,265 @@
     transform: none;
   }
 }
+
+/* ---------- Interaction animations ("juice") ----------
+   Everything below runs only while the app allows motion (:root[data-juice='on'], set by App from
+   prefers-reduced-motion and Calm mode). Transform and opacity only; each effect ends within ~600 ms. */
+
+/* Pixel selection bracket: four L-shaped corners drawn with gradients. Hidden until selected. */
+.bracket {
+  position: absolute;
+  inset: -6px;
+  pointer-events: none;
+  opacity: 0;
+  --c: var(--palette-green);
+  background:
+    linear-gradient(var(--c), var(--c)) top left / 12px 4px,
+    linear-gradient(var(--c), var(--c)) top left / 4px 12px,
+    linear-gradient(var(--c), var(--c)) top right / 12px 4px,
+    linear-gradient(var(--c), var(--c)) top right / 4px 12px,
+    linear-gradient(var(--c), var(--c)) bottom left / 12px 4px,
+    linear-gradient(var(--c), var(--c)) bottom left / 4px 12px,
+    linear-gradient(var(--c), var(--c)) bottom right / 12px 4px,
+    linear-gradient(var(--c), var(--c)) bottom right / 4px 12px;
+  background-repeat: no-repeat;
+}
+
+.tile[data-selected='true'] .bracket {
+  opacity: 1;
+}
+
+:root[data-juice='on'] .tile[data-selected='true'] .bracket {
+  animation: snap 240ms steps(3, end) both;
+}
+
+/* Hover: the stone lifts two pixels and glows. */
+:root[data-juice='on'] .art {
+  transition: transform 120ms steps(2, end);
+}
+
+:root[data-juice='on'] .tile:hover .art {
+  transform: translateY(-3px);
+}
+
+:root[data-juice='on'] .tile:hover .art > svg {
+  filter: drop-shadow(0 0 4px rgb(168 255 96 / 0.7));
+}
+
+/* Bury: the stone drops into place, squashes and settles; the scene shakes. */
+:root[data-juice='on'] .tile[data-fx='bury'] .art {
+  transform-origin: 50% 100%;
+  animation: dig 520ms steps(8, end) both;
+}
+
+:root[data-juice='on'] .scene[data-fx='bury'] {
+  animation: shake 200ms steps(4, end);
+}
+
+/* Exorcise in time: a quick flash pop before the tombstone settles. */
+:root[data-juice='on'] .tile[data-fx='banish'] .art {
+  transform-origin: 50% 100%;
+  animation: banish 520ms steps(6, end) both;
+}
+
+/* Late cancel: a small, muted settle. */
+:root[data-juice='on'] .tile[data-fx='dust'] .art {
+  animation: slump 420ms steps(4, end) both;
+}
+
+/* Details sidebar steps in from the right whenever a different grave opens. */
+:root[data-juice='on'] .sidebar > * {
+  animation: stepIn 240ms steps(4, end) both;
+}
+
+/* Press-down on the HUD buttons, matching PixelButton. */
+.quest,
+.arrow {
+  transition: transform 60ms steps(2, end), box-shadow 60ms steps(2, end);
+}
+
+.quest:active,
+.arrow:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 0 0 #0b0719;
+}
+
+/* XP bar: a scaled fill so it animates with transform only, in chunky steps. */
+.xpBar {
+  overflow: hidden;
+}
+
+.xpBar > span {
+  width: 100%;
+  transform-origin: 0 50%;
+}
+
+:root[data-juice='on'] .xpBar > span {
+  transition: transform 480ms steps(6, end);
+}
+
+.quest {
+  position: relative;
+}
+
+.flourish {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 6px);
+  padding: 4px 8px;
+  font: 0.55rem/1.4 var(--font-display);
+  white-space: nowrap;
+  color: #1d1433;
+  background: #ffcc83;
+  border: 2px solid #1d1433;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+:root[data-juice='on'] .flourish {
+  animation: flourish 600ms steps(6, end) both;
+}
+
+/* "+$x" coin pop over the saved counter. */
+.coins {
+  position: relative;
+}
+
+.coinPop {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 4px);
+  opacity: 0;
+  font: 0.6rem/1.4 var(--font-display);
+  color: #ffcc83;
+  text-shadow: 2px 2px 0 #1d1433;
+  pointer-events: none;
+}
+
+:root[data-juice='on'] .coinPop {
+  animation: coinPop 600ms steps(6, end) both;
+}
+
+:root[data-juice='on'] .coins[data-popping='true'] > svg {
+  animation: coinFlip 360ms steps(4, end);
+}
+
+@keyframes snap {
+  from {
+    opacity: 0;
+    transform: scale(1.25);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes dig {
+  0% {
+    opacity: 0;
+    transform: translateY(-36px);
+  }
+  45% {
+    opacity: 1;
+    transform: translateY(0) scale(1.12, 0.84);
+  }
+  70% {
+    transform: translateY(-4px) scale(0.95, 1.06);
+  }
+  100% {
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes shake {
+  25% {
+    transform: translate(-3px, 1px);
+  }
+  50% {
+    transform: translate(2px, -2px);
+  }
+  75% {
+    transform: translate(-2px, 2px);
+  }
+}
+
+@keyframes banish {
+  0% {
+    opacity: 0.4;
+    transform: scale(1.1, 0.9);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(0.96, 1.05);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes slump {
+  0% {
+    opacity: 0.5;
+    transform: translateY(-3px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes stepIn {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes flourish {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 8px) scale(0.6);
+  }
+  25% {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1.1);
+  }
+  80% {
+    opacity: 1;
+    transform: translate(-50%, -4px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -10px) scale(1);
+  }
+}
+
+@keyframes coinPop {
+  0% {
+    opacity: 0;
+    transform: translateY(12px) scale(0.6);
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(0) scale(1.15);
+  }
+  80% {
+    opacity: 1;
+    transform: translateY(-2px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-8px) scale(1);
+  }
+}
+
+@keyframes coinFlip {
+  50% {
+    transform: scaleX(0.2);
+  }
+}

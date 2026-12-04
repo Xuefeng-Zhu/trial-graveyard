@@ -21,7 +21,8 @@ export interface CelebrationProps {
 /**
  * Cancellation celebration: floating coins, green exorcism particles and a small saved-amount pop.
  * The message is always announced politely; the coins and particles only draw when motion is allowed.
- * A late cancellation (after the charge) gets the particles but no coins, because no money was dodged.
+ * A cancel in time also flashes white. A late cancellation (after the charge) gets muted grey dust,
+ * with no flash and no coins, because no money was dodged.
  */
 export function Celebration({ amount, motion, onDone }: CelebrationProps) {
   useEffect(() => {
@@ -32,14 +33,15 @@ export function Celebration({ amount, motion, onDone }: CelebrationProps) {
   return (
     <div className={styles.celebration} data-testid="celebration">
       {motion && (
-        <div aria-hidden="true" data-testid="celebration-fx">
+        <div aria-hidden="true" data-testid="celebration-fx" data-variant={amount !== null ? 'saved' : 'stopped'}>
+          {amount !== null && <span className={styles.flash} data-testid="celebration-flash" />}
           {amount !== null && COINS.map((left, i) => (
             <span key={left} className={styles.coin} style={{ left: `${left}%`, animationDelay: `${i * 0.15}s` }}>
               <Coin scale={3} />
             </span>
           ))}
           {SPARKS.map((left, i) => (
-            <span key={left} className={styles.exorcism} style={{ left: `${left}%`, animationDelay: `${i * 0.1}s` }} />
+            <span key={left} className={amount !== null ? styles.exorcism : styles.dust} style={{ left: `${left}%`, animationDelay: `${i * 0.1}s` }} />
           ))}
         </div>
       )}

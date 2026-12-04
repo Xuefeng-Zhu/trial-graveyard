@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import type { CSSProperties } from 'react';
 import { CADENCES } from '../../domain/trial';
 import type { FormValues } from '../editor';
 import { confidenceLabel } from './useSeance';
@@ -9,9 +10,11 @@ export interface ReviewRowProps {
   item: ReviewItem;
   onChecked: (checked: boolean) => void;
   onEdit: (values: Partial<FormValues>) => void;
+  /** Position in the list, used to stagger the pop-in of found trials. */
+  index?: number;
 }
 
-export function ReviewRow({ item, onChecked, onEdit }: ReviewRowProps) {
+export function ReviewRow({ item, onChecked, onEdit, index = 0 }: ReviewRowProps) {
   const id = useId();
   const { values, errors } = item;
   const field = (key: keyof FormValues, label: string, type = 'text') => {
@@ -38,7 +41,7 @@ export function ReviewRow({ item, onChecked, onEdit }: ReviewRowProps) {
   };
 
   return (
-    <li className={styles.row}>
+    <li className={styles.row} style={{ '--i': index } as CSSProperties}>
       <div className={styles.rowHead}>
         <input
           id={`${id}-pick`}

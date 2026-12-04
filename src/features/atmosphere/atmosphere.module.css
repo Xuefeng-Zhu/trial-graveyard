@@ -59,6 +59,26 @@
   animation: rise 1.6s steps(12) forwards;
 }
 
+/* Late cancel: grey dust that drifts up a little and fades. Honest and quiet. */
+.dust {
+  position: absolute;
+  bottom: 14%;
+  width: 6px;
+  height: 6px;
+  background: #8d8a99;
+  opacity: 0;
+  animation: dust 600ms steps(6) forwards;
+}
+
+/* A short white flash over the whole screen when a trial is banished in time. */
+.flash {
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  opacity: 0;
+  animation: flash 260ms steps(3) forwards;
+}
+
 .pop {
   position: absolute;
   left: 50%;
@@ -106,6 +126,26 @@
   }
   to {
     transform: translateY(-60vh);
+    opacity: 0;
+  }
+}
+
+@keyframes dust {
+  0% {
+    opacity: 0.8;
+    transform: translateY(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-48px);
+  }
+}
+
+@keyframes flash {
+  34% {
+    opacity: 0.35;
+  }
+  100% {
     opacity: 0;
   }
 }

@@ -63,3 +63,14 @@ Ordered by the phases of issue #34. Each task leaves the app building and tests 
 - [x] 9.6 Daylight list: summary beside "Next to bite" with saved total, four-up facts, even action grid; readable welcome card; outlined light sprites. [R4.2]
 - [x] 9.7 360 px fixes: Séance overflow, equal-width buttons, one-row header, focus ring only for keyboard focus. [R4.1, R9.1]
 - [x] 9.8 Tests updated (header toggles, feedback dock, Add trial layout, plate wrapping); screenshots refreshed. [R9.1, R9.2]
+
+## Phase 10: Interaction animations (R7.4)
+- [x] 10.1 Motion gate `:root[data-juice]` from prefers-reduced-motion and Calm mode; all new CSS scoped under it. [R7.1, R7.4]
+- [x] 10.2 Bury: dirt-burst particles, drop with squash-and-settle, 2-3 px scene shake (`GraveFx`, `Gravestone`, `Cemetery`). [R7.4]
+- [x] 10.3 Select: hover lift and glow, snapping pixel bracket, details sidebar steps in. [R7.4]
+- [x] 10.4 Exorcise in time: white flash, ghost wisps, sparkles; saved coins count up with a "+$x" pop; shared `useCountUp` also drives the Mausoleum. [R7.3, R7.4]
+- [x] 10.5 Late cancel: grey dust, no flash, no coins. [R7.4, honest-savings]
+- [x] 10.6 Buttons and HUD: press-down, stepped XP fill, LEVEL UP / QUEST COMPLETE flourish, toast slide-in bounce. [R7.4]
+- [x] 10.7 Séance: scanning shimmer and staggered pop-in of found trials. [R7.4]
+- [x] 10.8 Calendar: bell wobble in the feedback dock on each .ics download. [R7.4]
+- [x] 10.9 Tests: count-up lands exactly (property), effects off under reduced motion and Calm, components still render (`src/features/atmosphere/juice.test.tsx`, `src/app/juice.test.tsx`). [R9.1]
