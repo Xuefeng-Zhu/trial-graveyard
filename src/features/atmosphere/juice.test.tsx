@@ -66,6 +66,17 @@ describe('saved coins counter', () => {
     expect(screen.getByTestId('saved-counter').querySelector('strong')).toHaveTextContent(/^\$24\.95$/);
   });
 
+  it('does not animate the old currency value under a new primary currency', () => {
+    vi.useFakeTimers();
+    const euro = at(24, { id: 'e', status: 'cancelled', priceCents: 1000, currency: 'EUR', cancelledAt: NOW.toISOString() });
+    const { rerender } = render(<SceneTotals graves={[saved('a', 10000)]} now={NOW} motion />);
+    rerender(<SceneTotals graves={[saved('a', 10000), euro]} now={NOW} motion />);
+    const counter = screen.getByTestId('saved-counter');
+    expect(counter.querySelector('strong[aria-hidden="true"]')).toBeNull();
+    expect(counter.querySelector('strong')?.textContent).toMatch(/^€10\.00, \$100\.00$/);
+    expect(screen.queryByTestId('coin-pop')).not.toBeInTheDocument();
+  });
+
   it('jumps straight to the total with no coin pop when motion is off', () => {
     const { rerender } = render(<SceneTotals graves={[]} now={NOW} motion={false} />);
     rerender(<SceneTotals graves={[saved('b', 1495)]} now={NOW} motion={false} />);

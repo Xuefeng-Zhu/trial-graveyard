@@ -24,6 +24,12 @@ export const COIN_POP_MS = 600;
  * The tweening number is hidden from assistive tech while it runs; the exact total is always in the text.
  */
 function SavedCoins({ graves, motion }: { graves: readonly Grave[]; motion: boolean }) {
+  // Keyed by currency so a change of primary currency remounts the tween instead of animating the old number under the new label.
+  const currency = totalSavedByCurrency(graves)[0]?.currency ?? 'USD';
+  return <SavedCoinsBody key={currency} graves={graves} motion={motion} />;
+}
+
+function SavedCoinsBody({ graves, motion }: { graves: readonly Grave[]; motion: boolean }) {
   const totals = totalSavedByCurrency(graves);
   const [primary, ...rest] = totals;
   const target = primary?.cents ?? 0;
