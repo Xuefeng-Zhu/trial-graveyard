@@ -55,6 +55,7 @@ Phase 14 redesign (issue #34) of Trial Graveyard as a retro pixel-art cemetery, 
 1. WHILE motion is allowed, THE app SHALL animate sparks, the zombie hand, the reaper and celebrations. WHILE not allowed, none of these SHALL move.
 2. WHERE sound is used, IT SHALL be off by default and muted until the user turns it on.
 3. WHEN a cancellation is confirmed, THE app SHALL show a short celebration (static under reduced motion).
+4. WHILE motion is allowed, every key action SHALL get a short stepped response (interaction animations): burying digs the grave in, selecting snaps a bracket and steps the sidebar in, exorcising in time banishes the grave and counts the saved coins up with a "+$x" pop, a late cancel shows muted grey dust with no coins, buttons press down, the XP bar fills in steps with a level-up or quest-complete flourish, toasts slide in, Séance results pop in one by one and a calendar download wobbles a bell. Effects SHALL use transform and opacity only, last about 600 ms or less, never block input, and SHALL NOT change any money total. WHILE motion is not allowed (prefers-reduced-motion or Calm mode), none of them SHALL play and totals SHALL show their final value at once.
 
 ### R8. Content and legal
 1. THE app SHALL NOT use third-party trademarks or logos. Sample services SHALL be Phantomflix, Wraithwave, Cryptic Cloud, Hexlingo, Banshee Box and Grimoire+, or original pixel or monogram icons.

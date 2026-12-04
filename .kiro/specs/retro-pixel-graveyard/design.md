@@ -61,6 +61,15 @@ Typography: Press Start 2P for the logo and headings only. Body text, labels, ch
 ### Daylight
 Page title, a "Next to bite" card with `Exorcise next trial`, an at-risk line, the list (one card per grave: name, 2x2 stat grid, Exorcise first and full width, then the other actions) and the Mausoleum last. No scene, no motion.
 
+## 6b. Interaction animations (R7.4)
+- Gate: App sets `:root[data-juice='on'|'off']` from `isMotionAllowed(osReduced, calm)`. All interaction CSS is scoped under `:root[data-juice='on']`; particle DOM is only rendered when motion is allowed; the global reduced-motion block is a second guard.
+- One-shot grave effects: App keeps `fx = { kind: 'bury' | 'banish' | 'dust', id }` for `GRAVE_FX_MS` (650 ms) after a bury or cancel. `Cemetery` puts `data-fx` on the scene (2-3 px shake on bury) and on the matching `Gravestone`, which draws `GraveFx` (`src/features/atmosphere/Fx.tsx`): dirt clods, or white flash + ghost wisps + sparkles, or grey dust. `banish` vs `dust` follows `isDodged`, the same rule as the saved totals.
+- Count-up: `useCountUp` / `countUpValue` (`src/features/atmosphere/useCountUp.ts`), stepped ease-out in 12 steps over 600 ms, exact final value at t >= 1. Used by the scene saved coins (with the "+$x" pop) and the Mausoleum. While tweening, the number is aria-hidden and the exact total stays in the text.
+- Selection: a gradient-drawn corner bracket in each tile snaps in on select; hover lifts the stone 3 px with a green glow; `.sidebar > *` steps in from the right (the panel is keyed by grave id, so it replays).
+- HUD: XP fill uses `transform: scaleX` with a stepped transition; `BottomHud` shows "LEVEL UP!" or "QUEST COMPLETE!" for `FLOURISH_MS` when either changes while mounted. PixelButton, quest card and arrows press down 2 px; primary buttons sink into their shadow.
+- Feedback dock: the undo toast slides up with a bounce; the download note gets a pixel bell that wobbles on every .ics download.
+- Séance: a shimmer sweeps over the envelopes while scanning; review rows pop in staggered by 80 ms (capped at 4 steps).
+
 ## 7. Testing
 - Example and fast-check property tests for `pixelState` (monotonic, agrees with `getStage` and `motionFor`) and `xp` (level monotonic, progress in [0, 1], quest capped).
 - Property test that savings and stats outputs are identical before and after XP calculations.
