@@ -2,7 +2,7 @@
 
 A haunted free-trial tracker: every trial is a grave that cracks open as its charge nears, and you exorcise it before it bites.
 
-**Live:** https://trial-graveyard.vercel.app/ · **Demo video:** YouTube: coming soon · **Repo:** https://github.com/Xuefeng-Zhu/trial-graveyard
+**Live:** https://trial-graveyard.vercel.app/ · **Demo video:** https://youtu.be/dc54PnmYxeM · **Repo:** https://github.com/Xuefeng-Zhu/trial-graveyard
 
 ![The Trial Graveyard at 1440px: pixel gravestones cracking as charges near, the reaper on the path, the at-risk and saved totals, the details sidebar and the Exorcise Trials button](docs/screenshots/retro-pixel-desktop-1440.png)
 
@@ -14,7 +14,7 @@ A haunted free-trial tracker: every trial is a grave that cracks open as its cha
 
 Try the overdue Hollowtv grave too. Its charge date has passed, so exorcising it stops future renewals but does not count as money saved.
 
-Built with Kiro for Kiroween 2026 (Costume Contest). The app is local-first, needs no account and works offline after the first visit (service worker precache).
+Built with Kiro for Kiroween 2026 (Costume Contest). The app is local-first, needs no account and works offline after the first visit (service worker precache). Screenshot OCR is the one exception: its engine and English data download on first use and are cached after that. Receipt images never leave the device.
 
 ## Run it
 
